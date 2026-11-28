@@ -29,8 +29,8 @@
       "catalogId": "ohp",
       "params": {},
       "referenceLoadKg": 34.748,
-      "loadRatio": 0.510481,
-      "conditionDerivation": "Table 1 槓鈴 1RM 49.64 kg；方法指定 70%，故平均槓重 34.748 kg（含 20 kg 空槓），除以平均體重 68.07 kg 得 0.510481。起點為下巴、終點為最高點；模型 e=1→0。研究握距／足距由個人習慣決定且未報，模型沿清單預設；群體亦以相同平均槓重／平均體重比例代理個人 1RM。",
+      "loadRatio": 0.510475,
+      "conditionDerivation": "Table 1 槓鈴 1RM 49.64 kg；方法指定 70%，故平均槓重 34.748 kg（含 20 kg 空槓），除以平均體重 68.07 kg 得 0.510475。起點為下巴、終點為最高點；模型 e=1→0。研究握距／足距由個人習慣決定且未報，模型沿清單預設；群體亦以相同平均槓重／平均體重比例代理個人 1RM。",
       "measurements": [
         { "id": "elbow-rom", "layer": "kinematics", "metric": "elbowFlexionRom", "sample": { "type": "range" }, "reference": { "mean": 102.3, "sd": 9.88, "unit": "deg", "definition": "上推期肘屈伸 ROM；原表伸展為負，這裡取活動度大小" }, "referenceTransform": "absolute", "evidence": "table", "location": "Table 3, Elbow Flexion/Extension, Barbell", "tolerance": { "absolute": 15, "unit": "deg" }, "limitations": "研究的局部關節軸與模型兩連桿夾角仍有差異。" },
         { "id": "trunk-rom", "layer": "kinematics", "metric": "trunkFlexionRom", "sample": { "type": "range" }, "reference": { "mean": 9.16, "sd": 3.71, "unit": "deg", "definition": "上推期軀幹局部屈伸角 ROM" }, "evidence": "table", "location": "Table 3, Trunk Flexion/Extension, Barbell", "tolerance": { "absolute": 8, "unit": "deg" }, "limitations": "模型單節段軀幹；研究以局部節段角計算。" },

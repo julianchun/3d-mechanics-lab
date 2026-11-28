@@ -9,8 +9,8 @@
     "url": "https://www.mdpi.com/2411-5142/2/3/33"
   },
   "sourceQuality": {
-    "rating": "moderate",
-    "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。PubMed 精確標題檢索未收錄。",
+    "rating": "caution",
+    "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
     "source": "https://www.mdpi.com/2411-5142/2/3/33"
   },
   "participants": {
@@ -21,14 +21,14 @@
     "massKg": { "mean": 67.9, "sd": 11.3 }
   },
   "protocol": "Technogym Ercolina Rehab；滑輪下拉與坐姿划船各以 25%、50% 體重做兩組各八次，先離心後向心；55 個身體及 22 個背部標記、纜線串接 1 kN 負載感測器；肩力矩採準靜態逆動力學、左右均分，除以體重力。",
-  "model": "pulldown 與 cablerow 清單預設握把和軀幹設定；器械堆疊重量驗證時暫設為個人體重的指定比例，滑輪比保持 1:1；肩三維外力矩大小除以體重力。",
-  "toleranceBasis": "肩力矩大小預先採 0.15 Nm/N，涵蓋研究標準差（0.04–0.11 Nm/N）及未給出握把、滑輪幾何的差異；群體門檻仍獨立使用原研究個體 SD。",
+  "model": "pulldown 與 cablerow 清單預設握把和軀幹設定；器械堆疊重量驗證時暫設為個人體重的指定比例，滑輪比保持 1:1；肩三維外力矩大小除以體重公斤數。原表 Nm/BW 按 Nm/kg 解讀。",
+  "toleranceBasis": "肩力矩大小預先採 0.15 Nm/BW 的表列數值，涵蓋研究標準差（0.04–0.11）及未給出握把、滑輪幾何的差異；群體門檻仍獨立使用原研究個體 SD。第一次比對後才發現 BW 分母誤讀為牛頓，修正為 kg；容許差數字未改。",
   "conditions": [
     {
       "id": "lat-25bw", "catalogId": "pulldown", "params": {}, "referenceLoadKg": 16.975, "loadRatio": null, "loadStackBodyFraction": 0.25,
       "conditionDerivation": "方法 §2.2：下拉第一組配重 25% 個人體重；固定身體用 18.75 kg，群體逐人以體重乘 0.25；原研究平均體重換算為 16.975 kg，並非用於設定固定身體的配重。研究握距未量化，模型用正握下拉清單預設；滑輪比採模型 1:1。",
       "measurements": [
-        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.45, "sd": 0.04, "unit": "Nm/N", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重力" }, "evidence": "table", "location": "Table 2, Lat Pulldown, 25% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/N" }, "limitations": "研究先離心再向心且取兩期最大；模型單條準靜態路徑，器械幾何未對齊。" },
+        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.45, "sd": 0.04, "unit": "Nm/kg", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重公斤數；原表 Nm/BW" }, "evidence": "table", "location": "Table 2, Lat Pulldown, 25% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/kg" }, "limitations": "研究先離心再向心且取兩期最大；模型單條準靜態路徑，器械幾何未對齊。" },
         { "id": "shoulder-sagittal-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 172.9, "sd": 9.6, "unit": "deg", "definition": "肩局部節段角的矢狀面 ROM" }, "evidence": "table", "location": "Table A1, Lat Pulldown, 25% BW, Shoulder Joint Sagittal", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "研究以站姿為參照的局部肩角，未列重建肩角所需的旋轉序列；模型肩正交基底不可直接對照。" }
       ]
     },
@@ -36,7 +36,7 @@
       "id": "lat-50bw", "catalogId": "pulldown", "params": {}, "referenceLoadKg": 33.95, "loadRatio": null, "loadStackBodyFraction": 0.5,
       "conditionDerivation": "方法 §2.2：下拉第二組配重 50% 個人體重；固定身體用 37.5 kg，群體逐人乘 0.5；原研究平均體重換算 33.95 kg。其餘條件與 lat-25bw 相同。",
       "measurements": [
-        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.89, "sd": 0.08, "unit": "Nm/N", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重力" }, "evidence": "table", "location": "Table 2, Lat Pulldown, 50% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/N" }, "limitations": "研究先離心再向心且取兩期最大；模型單條準靜態路徑，器械幾何未對齊。" },
+        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.89, "sd": 0.08, "unit": "Nm/kg", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重公斤數；原表 Nm/BW" }, "evidence": "table", "location": "Table 2, Lat Pulldown, 50% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/kg" }, "limitations": "研究先離心再向心且取兩期最大；模型單條準靜態路徑，器械幾何未對齊。" },
         { "id": "shoulder-sagittal-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 158.9, "sd": 15.3, "unit": "deg", "definition": "肩局部節段角的矢狀面 ROM" }, "evidence": "table", "location": "Table A1, Lat Pulldown, 50% BW, Shoulder Joint Sagittal", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "肩角旋轉序列未列，且模型肩帶軸不同。" }
       ]
     },
@@ -44,7 +44,7 @@
       "id": "row-25bw", "catalogId": "cable-row", "params": {}, "referenceLoadKg": 16.975, "loadRatio": null, "loadStackBodyFraction": 0.25,
       "conditionDerivation": "方法 §2.2：坐姿划船第一組配重 25% 個人體重；固定身體 18.75 kg、群體逐人乘 0.25；研究平均體重換算 16.975 kg。研究握把／座椅幾何未定量，模型用 V 把清單預設。",
       "measurements": [
-        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.34, "sd": 0.09, "unit": "Nm/N", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重力" }, "evidence": "table", "location": "Table 2, Seated Cable Row, 25% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/N" }, "limitations": "器械握把、滑輪位置與軀幹活動度未完全對齊。" },
+        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.34, "sd": 0.09, "unit": "Nm/kg", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重公斤數；原表 Nm/BW" }, "evidence": "table", "location": "Table 2, Seated Cable Row, 25% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/kg" }, "limitations": "器械握把、滑輪位置與軀幹活動度未完全對齊。" },
         { "id": "shoulder-sagittal-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 78.7, "sd": 19.9, "unit": "deg", "definition": "肩局部節段角的矢狀面 ROM" }, "evidence": "table", "location": "Table A1, Seated Cable Row, 25% BW, Shoulder Joint Sagittal", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "肩角旋轉序列未列，且模型肩帶軸不同。" }
       ]
     },
@@ -52,7 +52,7 @@
       "id": "row-50bw", "catalogId": "cable-row", "params": {}, "referenceLoadKg": 33.95, "loadRatio": null, "loadStackBodyFraction": 0.5,
       "conditionDerivation": "方法 §2.2：坐姿划船第二組配重 50% 個人體重；固定身體 37.5 kg、群體逐人乘 0.5；研究平均體重換算 33.95 kg。其餘條件與 row-25bw 相同。",
       "measurements": [
-        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.62, "sd": 0.11, "unit": "Nm/N", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重力" }, "evidence": "table", "location": "Table 2, Seated Cable Row, 50% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/N" }, "limitations": "器械握把、滑輪位置與軀幹活動度未完全對齊。" },
+        { "id": "shoulder-absolute-peak", "layer": "moments", "metric": "shoulderMomentPeakBw", "sample": { "type": "peak" }, "reference": { "mean": 0.62, "sd": 0.11, "unit": "Nm/kg", "definition": "左右肩平均的三維外力矩大小之最大值／個人體重公斤數；原表 Nm/BW" }, "evidence": "table", "location": "Table 2, Seated Cable Row, 50% BW, Absolute", "tolerance": { "absolute": 0.15, "unit": "Nm/kg" }, "limitations": "器械握把、滑輪位置與軀幹活動度未完全對齊。" },
         { "id": "shoulder-sagittal-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 82.3, "sd": 10.4, "unit": "deg", "definition": "肩局部節段角的矢狀面 ROM" }, "evidence": "table", "location": "Table A1, Seated Cable Row, 50% BW, Shoulder Joint Sagittal", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "肩角旋轉序列未列，且模型肩帶軸不同。" }
       ]
     }
