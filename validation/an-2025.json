@@ -1,0 +1,45 @@
+{
+  "id": "an-2025",
+  "source": {
+    "authors": "An SK, Lim YT, Kwon MS, Lee JW",
+    "year": 2025,
+    "title": "Comparison of Kinematic Variables of the Body, Weight Load, and Muscle Activation between Barbell and Machine Conditions during the Standing Overhead Press",
+    "journal": "Korean Journal of Applied Biomechanics 35(2):76",
+    "doi": "10.5103/KJAB.2025.35.2.76",
+    "url": "https://e-kjab.org/archive/detail/304"
+  },
+  "sourceQuality": {
+    "rating": "moderate",
+    "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+    "source": "https://e-kjab.org/archive/detail/304"
+  },
+  "participants": {
+    "n": 14,
+    "sex": "全男",
+    "training": "每週至少三次阻力訓練、至少一年；站姿肩推熟練",
+    "heightM": { "mean": 1.7332, "sd": 0.0302 },
+    "massKg": { "mean": 68.07, "sd": 5.51 }
+  },
+  "protocol": "槓鈴肩推 70% 個人 1RM，20 kg 奧槓，五次；從槓位於下巴到最高點。三維動作捕捉 250 Hz；上推 Start→最高點 MVPL。",
+  "model": "ohp 清單預設握距、站距與路徑；按 0.7×研究平均 1RM／平均體重覆寫槓重比例。以 e=1→0 代表上推。",
+  "toleranceBasis": "預先採肘活動度 15°、軀幹 8°、槓相對肩路徑 0.05 m；約涵蓋方法未固定握距與關節中心、模型固定身體及原表一倍 SD 的量級；與個體 SD 準則分開。",
+  "conditions": [
+    {
+      "id": "barbell-ascent",
+      "catalogId": "ohp",
+      "params": {},
+      "referenceLoadKg": 34.748,
+      "loadRatio": 0.510481,
+      "conditionDerivation": "Table 1 槓鈴 1RM 49.64 kg；方法指定 70%，故平均槓重 34.748 kg（含 20 kg 空槓），除以平均體重 68.07 kg 得 0.510481。起點為下巴、終點為最高點；模型 e=1→0。研究握距／足距由個人習慣決定且未報，模型沿清單預設；群體亦以相同平均槓重／平均體重比例代理個人 1RM。",
+      "measurements": [
+        { "id": "elbow-rom", "layer": "kinematics", "metric": "elbowFlexionRom", "sample": { "type": "range" }, "reference": { "mean": 102.3, "sd": 9.88, "unit": "deg", "definition": "上推期肘屈伸 ROM；原表伸展為負，這裡取活動度大小" }, "referenceTransform": "absolute", "evidence": "table", "location": "Table 3, Elbow Flexion/Extension, Barbell", "tolerance": { "absolute": 15, "unit": "deg" }, "limitations": "研究的局部關節軸與模型兩連桿夾角仍有差異。" },
+        { "id": "trunk-rom", "layer": "kinematics", "metric": "trunkFlexionRom", "sample": { "type": "range" }, "reference": { "mean": 9.16, "sd": 3.71, "unit": "deg", "definition": "上推期軀幹局部屈伸角 ROM" }, "evidence": "table", "location": "Table 3, Trunk Flexion/Extension, Barbell", "tolerance": { "absolute": 8, "unit": "deg" }, "limitations": "模型單節段軀幹；研究以局部節段角計算。" },
+        { "id": "bar-ap-range", "layer": "kinematics", "metric": "barShoulderApRange", "sample": { "type": "range" }, "reference": { "mean": 0.0928, "sd": 0.0344, "unit": "m", "definition": "上推期間槓中心相對右肩關節中心前後距離的最大值減最小值；原表 9.28 cm" }, "evidence": "table", "location": "Table 5, AP Moving range, Barbell", "tolerance": { "absolute": 0.05, "unit": "m" }, "limitations": "模型槓中心與研究兩端標記取中心近似，頭部繞路與握距未對齊。" },
+        { "id": "bar-si-range", "layer": "kinematics", "metric": "barShoulderSiRange", "sample": { "type": "range" }, "reference": { "mean": 0.4433, "sd": 0.0488, "unit": "m", "definition": "上推期間槓中心相對右肩關節中心垂直距離的最大值減最小值；原表 44.33 cm" }, "evidence": "table", "location": "Table 5, SI Moving range, Barbell", "tolerance": { "absolute": 0.05, "unit": "m" } },
+        { "id": "shoulder-flex-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 23.93, "sd": 5.11, "unit": "deg", "definition": "研究局部座標的肩屈伸 ROM" }, "evidence": "table", "location": "Table 3, Shoulder Flexion/Extension, Barbell", "tolerance": { "absolute": 15, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "原文局部軸的 Euler 角未給出可重建的序列，模型肩部正交基底非同一角度。" },
+        { "id": "shoulder-abduction-rom", "layer": "kinematics", "metric": "shoulderPlaneRom", "sample": { "type": "range" }, "reference": { "mean": 95.39, "sd": 10.19, "unit": "deg", "definition": "研究局部座標的肩內收／外展 ROM；原表為 -95.39°" }, "evidence": "table", "location": "Table 3, Shoulder Adduction/Abduction, Barbell", "tolerance": { "absolute": 15, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "模型肩部正交基底與研究局部 Euler 角不可直接對齊。" },
+        { "id": "shoulder-axial-rom", "layer": "kinematics", "metric": "shoulderAxialRom", "sample": { "type": "range" }, "reference": { "mean": 29.64, "sd": 9.54, "unit": "deg", "definition": "研究肩內外旋 ROM；原表為 -29.64°" }, "evidence": "table", "location": "Table 3, Shoulder IR/ER, Barbell", "tolerance": { "absolute": 15, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "模型沒有獨立實測肱骨軸旋自由度。" }
+      ]
+    }
+  ]
+}
