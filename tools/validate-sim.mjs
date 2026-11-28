@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { BAR_RATIO, BODY, HEEL_SHANK_SHARE, MODEL_VERSION, analyze, defaultParams, solvePose, withHeelShankShareForValidation, withLumbarPoint } from '../src/biomech.js';
 import { CATALOG } from '../src/catalog.js';
 import { benchMetrics, benchValue, resolveBenchParams } from './bench-validation.mjs';
+import { upperMetrics, upperValue, withUpperStack } from './upper-validation.mjs';
 import trendStatus from '../src/trend-status.json' with { type: 'json' };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -31,6 +32,8 @@ const metricLayer = {
   forearmAngleMean: 'kinematics', archAngleMean: 'kinematics',
   shoulderPeakBarMoment: 'moments', elbowPeakBarMoment: 'moments', shoulderPeakMomentArm: 'moments', elbowPeakMomentArm: 'moments',
   shoulderMomentArm: 'moments', elbowMomentArm: 'moments', shoulderAbsMomentPeak: 'moments',
+  trunkFlexionRom: 'kinematics', barShoulderApRange: 'kinematics', barShoulderSiRange: 'kinematics',
+  shoulderPlaneRom: 'kinematics', shoulderAxialRom: 'kinematics', scapularProtractionRom: 'kinematics', shoulderMomentPeakBw: 'moments',
   hipExtensionMoment: 'moments', kneeExtensionMoment: 'moments', anklePlantarflexionMoment: 'moments', lumbarExtensionMoment: 'moments',
 };
 const momentDof = { hipExtensionMoment: 'hipExt', kneeExtensionMoment: 'kneeExt', anklePlantarflexionMoment: 'ankPF', lumbarExtensionMoment: 'trunkExt' };
@@ -119,6 +122,11 @@ function modelValueAtPoint(lift, measure, params) {
     const r = benchValue(measure, params);
     return { value: r.value === null ? null : round(r.value), atE: round(r.atE) };
   }
+  if (['ohp', 'row', 'cablerow', 'pulldown', 'pullup'].includes(lift)) {
+    if (!upperMetrics.has(metric)) throw new Error(`上肢動作不支援指標：${metric}`);
+    const r = upperValue(lift, measure, params);
+    return { value: r.value === null ? null : round(r.value), atE: round(r.atE) };
+  }
   // 模型沒有獨立骨盆；保留文獻定點，但不虛構骨盆角模型值。
   if (metric === 'pelvisAnteriorTilt') return { value: null, atE: round(sampleE(lift, sample.type, sample, params)) };
   let value, atE;
@@ -165,8 +173,10 @@ function referenceValue(measure) {
 
 // 臥推研究排在最後，既有深蹲與硬舉列的順序與內容不變。
 const benchFiles = ['larsen-bench-2021.json', 'mausehund-2022.json', 'schutz-2022.json'];
+const upperFiles = ['an-2025.json', 'lorenzetti-2017.json', 'prinold-2016.json'];
+const fileGroup = (f) => upperFiles.includes(f) ? 2 : benchFiles.includes(f) ? 1 : 0;
 const filenames = fs.readdirSync(validationDir).filter((f) => f.endsWith('.json') && !['results.json', 'population-results.json'].includes(f))
-  .sort((a, b) => (benchFiles.includes(a) - benchFiles.includes(b)) || (a < b ? -1 : a > b ? 1 : 0));
+  .sort((a, b) => fileGroup(a) - fileGroup(b) || (a < b ? -1 : a > b ? 1 : 0));
 if (!filenames.length) throw new Error('validation/ 沒有文獻資料');
 const entries = new Map(CATALOG.map((c) => [c.id, c]));
 const comparisons = [], ids = new Set(), heelContexts = new Map();
@@ -175,7 +185,7 @@ for (const source of sources) {
   if (!source.id || !source.source?.url || !source.participants || !source.protocol || !source.model || !Array.isArray(source.conditions)) throw new Error(`${source.id ?? '?'} 資料格式不完整`);
   for (const condition of source.conditions) {
     const entry = entries.get(condition.catalogId);
-    if (!entry || !['squat', 'deadlift', 'rdl', 'bench'].includes(entry.lift)) throw new Error(`未知驗證清單項目：${condition.catalogId}`);
+    if (!entry || !['squat', 'deadlift', 'rdl', 'bench', 'ohp', 'row', 'cablerow', 'pulldown', 'pullup'].includes(entry.lift)) throw new Error(`未知驗證清單項目：${condition.catalogId}`);
     let params = { ...defaultParams(entry.lift), ...entry.set, ...condition.params };
     if (entry.lift === 'bench') params = resolveBenchParams(params, condition.derivedParams).params;
     if (entry.lift === 'squat' && params.barPos !== entry.set.barPos) throw new Error(`${condition.catalogId} 槓位與清單不符`);
@@ -190,7 +200,8 @@ for (const source of sources) {
       if (!['table', 'text', 'figureDigitized', 'datasetComputed'].includes(measure.evidence) || !measure.location) throw new Error(`${id} 出處不完整`);
       if (!(measure.tolerance?.absolute >= 0) || measure.tolerance.unit !== measure.reference.unit) throw new Error(`${id} 容許範圍無效`);
       const reference = referenceValue(measure);
-      const actual = withLoad(entry.lift, condition.loadRatio, () => modelValue(entry.lift, measure, params));
+      const actual = withUpperStack(entry.lift, condition.loadStackBodyFraction, () =>
+        withLoad(entry.lift, condition.loadRatio, () => modelValue(entry.lift, measure, params)));
       // 有指定研究取矩點時，另列產品預設 5 cm 的值供對照（診斷用，不進判定）。
       const at5 = measure.momentPoint ? withLoad(entry.lift, condition.loadRatio, () => modelValue(entry.lift, { ...measure, momentPoint: undefined }, params)) : null;
       const category = measure.comparisonRole ?? 'comparable';
@@ -279,7 +290,8 @@ const calibrationCaveats = {
   'front-squat': '沿用無負重背蹲校準；前槓偏移未獨立校準，姿勢可疑偏直立，Goršič 群體軀幹角比對失敗。見 docs/research/results/squat.md。',
   'goblet-squat': '沿用無負重背蹲校準；高腳杯姿勢與負重未獨立校準，站距換算及參數可辨識性有限。見 docs/research/results/squat.md。',
 };
-const resultDoc = (entry) => entry.cat === 'hinge' ? 'docs/research/results/deadlift.md' : entry.cat === 'hpush' ? 'docs/research/results/bench.md' : 'docs/research/results/squat.md';
+const resultDoc = (entry) => entry.cat === 'hinge' ? 'docs/research/results/deadlift.md' : entry.cat === 'hpush' ? 'docs/research/results/bench.md'
+  : ['vpush', 'vpull', 'hpull'].includes(entry.cat) ? 'docs/research/results/upper-pull-press.md' : 'docs/research/results/squat.md';
 const byId = Object.fromEntries(CATALOG.map((entry) => {
   const make = (layer) => {
     const items = comparisons.filter((c) => c.catalogId === entry.id && c.layer === layer);
@@ -293,7 +305,8 @@ const byId = Object.fromEntries(CATALOG.map((entry) => {
     };
   };
   const muscle = { status: 'unvalidated', count: 0, pass: 0, fail: 0, qualitativeCount: 0, qualitativePass: 0, qualitativeFail: 0, links: [] };
-  if (['squat-high', 'squat-low', 'front-squat', 'deadlift', 'sumo', 'bench', 'cg-bench', 'incline-bench'].includes(entry.id)) {
+  if (['squat-high', 'squat-low', 'front-squat', 'deadlift', 'sumo', 'bench', 'cg-bench', 'incline-bench',
+    'cable-row', 'cable-row-wide', 'pulldown', 'pulldown-sup'].includes(entry.id)) {
     const qualitative = (trendStatus.byId[entry.id] || []).filter((t) => /活化|肌.*負荷/.test(t.compare));
     muscle.status = qualitative.length ? (qualitative.some((t) => !t.pass) ? 'failed' : 'partial') : 'unvalidated';
     muscle.qualitativeCount = qualitative.length;

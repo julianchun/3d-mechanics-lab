@@ -5,8 +5,8 @@
   "source": "ANSUR II 2012",
   "criterion": "|模型群體平均−研究平均| ≤ 研究個體標準差",
   "summary": {
-    "pass": 26,
-    "comparable": 69,
+    "pass": 27,
+    "comparable": 77,
     "byStudy": {
       "gorsic-2020": {
         "pass": 4,
@@ -43,6 +43,14 @@
       "schutz-2022": {
         "pass": 0,
         "comparable": 0
+      },
+      "an-2025": {
+        "pass": 1,
+        "comparable": 4
+      },
+      "lorenzetti-2017": {
+        "pass": 0,
+        "comparable": 4
       }
     }
   },
@@ -1908,6 +1916,216 @@
       "newStatus": "exploratory",
       "pass": null,
       "sampleN": 200
+    },
+    {
+      "id": "an-2025/barbell-ascent/elbow-rom",
+      "category": "comparable",
+      "unit": "deg",
+      "oldModel": 138.1739,
+      "oldStatus": "fail",
+      "modelMean": 137.3272,
+      "modelSd": 1.8819,
+      "referenceMean": 102.3,
+      "referenceSd": 9.88,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "an-2025/barbell-ascent/trunk-rom",
+      "category": "comparable",
+      "unit": "deg",
+      "oldModel": 3.9751,
+      "oldStatus": "pass",
+      "modelMean": 4.0108,
+      "modelSd": 0.0903,
+      "referenceMean": 9.16,
+      "referenceSd": 3.71,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "an-2025/barbell-ascent/bar-ap-range",
+      "category": "comparable",
+      "unit": "m",
+      "oldModel": 0.119,
+      "oldStatus": "pass",
+      "modelMean": 0.1187,
+      "modelSd": 0.0018,
+      "referenceMean": 0.0928,
+      "referenceSd": 0.0344,
+      "newStatus": "pass",
+      "pass": true,
+      "sampleN": 200
+    },
+    {
+      "id": "an-2025/barbell-ascent/bar-si-range",
+      "category": "comparable",
+      "unit": "m",
+      "oldModel": 0.5787,
+      "oldStatus": "fail",
+      "modelMean": 0.568,
+      "modelSd": 0.0335,
+      "referenceMean": 0.4433,
+      "referenceSd": 0.0488,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-flex-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 5.11,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-abduction-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 10.19,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-axial-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 9.54,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "lorenzetti-2017/lat-25bw/shoulder-absolute-peak",
+      "category": "comparable",
+      "unit": "Nm/kg",
+      "oldModel": 0.2881,
+      "oldStatus": "fail",
+      "modelMean": 0.2889,
+      "modelSd": 0.009,
+      "referenceMean": 0.45,
+      "referenceSd": 0.04,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "lorenzetti-2017/lat-25bw/shoulder-sagittal-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 9.6,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "lorenzetti-2017/lat-50bw/shoulder-absolute-peak",
+      "category": "comparable",
+      "unit": "Nm/kg",
+      "oldModel": 0.6238,
+      "oldStatus": "fail",
+      "modelMean": 0.6253,
+      "modelSd": 0.0147,
+      "referenceMean": 0.89,
+      "referenceSd": 0.08,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "lorenzetti-2017/lat-50bw/shoulder-sagittal-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 15.3,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "lorenzetti-2017/row-25bw/shoulder-absolute-peak",
+      "category": "comparable",
+      "unit": "Nm/kg",
+      "oldModel": 0.1822,
+      "oldStatus": "fail",
+      "modelMean": 0.1792,
+      "modelSd": 0.0408,
+      "referenceMean": 0.34,
+      "referenceSd": 0.09,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "lorenzetti-2017/row-25bw/shoulder-sagittal-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 19.9,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
+    },
+    {
+      "id": "lorenzetti-2017/row-50bw/shoulder-absolute-peak",
+      "category": "comparable",
+      "unit": "Nm/kg",
+      "oldModel": 0.3689,
+      "oldStatus": "fail",
+      "modelMean": 0.3623,
+      "modelSd": 0.0786,
+      "referenceMean": 0.62,
+      "referenceSd": 0.11,
+      "newStatus": "fail",
+      "pass": false,
+      "sampleN": 200
+    },
+    {
+      "id": "lorenzetti-2017/row-50bw/shoulder-sagittal-rom",
+      "category": "definition-mismatch",
+      "unit": "deg",
+      "oldModel": null,
+      "oldStatus": "definition-mismatch",
+      "modelMean": null,
+      "modelSd": null,
+      "referenceMean": null,
+      "referenceSd": 10.4,
+      "newStatus": "definition-mismatch",
+      "pass": null,
+      "sampleN": 0
     }
   ],
   "sensitivity": [
@@ -2050,5 +2268,8 @@
   ],
   "benchSkippedNoHeight": [
     "larsen-bench-2021"
+  ],
+  "upperSkippedNoMassOrHeight": [
+    "prinold-2016"
   ]
 }

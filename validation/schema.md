@@ -55,3 +55,15 @@ Henning 的槓重來自方法頁 8，受試者 SD 用表 1 逐人值計算；本
 **取樣型別**：`bottom`（e = 1）、`peak`（401 點最大）、`range`（401 點最大減最小；位移指標取頂點與最低點差）、`barHeightAboveBottom`。`consistency-check` 用於條件已設定同一量（BPNO 底部肩外展）。模型為準靜態、僅垂直槓力、不含橫向力。群體比對的準則不變（|模型群體平均 − 研究平均| ≤ 研究個體 SD）；Larsen 未報身高，只做固定身體。
 
 **T37 定義核對。**Mausehund 的 AB-angle 是頂點伸直手臂與槓的內夾角，用來設定握距；BPNO 另指示底點肩外展約 45°。研究底點肩外展是肱骨長軸相對胸廓矢狀面角，與本工具 `asin(肱骨單位向量 · 胸廓左右軸)` 的文字定義相符；`flare` 只是 IK 肘彎曲方向偏好，不能把 AB-angle 當 `flare`。所以既有 `derivedParams`、`comparisonRole` 和容許差均保留。0.11.0 新增 `arch=0`、`flareMode=manual` 為產品與驗證預設；`arch` 是等效胸骨抬高控制角，並非研究的胸骨線對水平面量測角。三篇研究的已核對正文方法未指定可直接輸入的拱背量，不以研究量測結果反設拱背條件。幾何模式只在[敏感度表](../docs/research/results/bench.md)展示。
+
+## T47 肩推、划船、引體與下拉
+
+`an-2025.json`、`lorenzetti-2017.json`、`prinold-2016.json` 的條件、研究數值、比較角色及容許差先在 `f3bf9e6` 提交，再執行模型比對；不以結果調模型。An 的研究 1RM 平均 49.64 kg × 70% = 34.748 kg（含 20 kg 空槓），固定身體負重比例為 34.748/68.07 = 0.510475。此算術修正發生於第一次比較後，原先提交誤寫 0.510481；改動與模型差距無關。研究的槓路徑在上推期 Start（下巴）至最高點；模型用 `e=1→0`，固定身體 1.75 m／75 kg。研究受試者習慣握距與站距未報，保留清單預設。
+
+`elbowFlexionRom` 是 401 點最大－最小的肘夾角（伸直 = 0°）；An 表 3 的肘伸 ROM 原列 −102.30°，輸入保留負號，`referenceTransform: "absolute"` 才轉為活動度大小。`trunkFlexionRom` 是軀幹單節段前後傾角的最大－最小。`barShoulderApRange`／`barShoulderSiRange` 分別是 401 點槓中心相對**右肩中心**的前後／垂直位移最大－最小（m），對應 An 表 5 的 moving range，不是僅比兩端。An 表 3 研究局部肩屈伸、內收外展與內外旋角沒有可重建的旋轉序列，模型亦無獨立實測肱骨軸旋；三列為 `definition-mismatch`、模型值為 `null`。肘與軀幹角仍受關節中心與軀幹節段定義不同影響。
+
+Lorenzetti 方法指定坐姿滑輪下拉／划船 25% 與 50% **個人體重**配重。`loadStackBodyFraction` 只在驗證計算時暫時設定 `MACHINES.pulldown`／`MACHINES.cablerow` 的 `stackKg` 為模型身體體重乘指定比例；之後還原。單純覆寫 `BAR_RATIO` 對這兩項器械無效。`shoulderMomentPeakBw` 是 401 點右側上臂＋前臂外力繞肩中心的三維力矩大小最大值，除以模型體重公斤數，單位 Nm/kg；它與 `analyze().joints.shoulder / BODY.mass` 相同。研究表 2 的 `Nm/BW` 未明說 BW 分母究竟是 kg 還是 N；以 25% BW 配重、肩力臂和表列數值的量級，推定為 Nm/kg。第一次比較誤用 Nm/N，之後依量綱修正；表列均值、SD、容許差**數字**及角色均未改。此單位推定的剩餘不確定性見[結果](../docs/research/results/upper-pull-press.md)。研究肩角是以站姿為基準的局部節段角，不能以模型肩正交基底的角度硬比；四筆矢狀面 ROM 為 `definition-mismatch`。
+
+Prinold 的引體研究報告 front／wide／reverse 肩胛胸廓前後移 ROM 約 22°／10°／17°，未報這三筆的個體 SD 或體重，手位亦未定量。模型只以 `scRet` 等效軸描述肩帶、沒有獨立肩胛胸廓姿勢座標；三筆 `scapularProtractionRom` 因定義不合，模型值為 `null`，也不進群體模擬。其 front／reverse 握法對應正握／反手清單項目，但腿部姿勢無法對齊。槓鈴划船的 Fenwick 2009 原文摘要只有腰背負荷的方向性敘述，未取得同條件可核對的數值，故無數值列；坐姿滑輪划船提供水平拉的實測對照。坐姿啞鈴肩推亦未取得同條件可核對的數值。
+
+群體計算在既有深蹲、硬舉、臥推的抽樣完成後，對 An 與 Lorenzetti 各抽 200 人；An 用群體平均 1RM／體重比代理逐人 1RM，Lorenzetti 逐人體重設定配重。可比較筆仍用 `|模型群體平均 − 研究平均| ≤ 研究個體 SD`；Prinold 缺體重分布，跳過群體。肌電僅解讀原文方向，不當作肌肉力矩或活化數值驗證。

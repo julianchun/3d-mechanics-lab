@@ -1,15 +1,15 @@
 {
   "modelVersion": "0.13.1",
   "summary": {
-    "total": 149,
-    "count": 75,
-    "pass": 41,
-    "fail": 34,
-    "definitionMismatch": 42,
+    "total": 167,
+    "count": 83,
+    "pass": 43,
+    "fail": 40,
+    "definitionMismatch": 52,
     "exploratory": 27,
     "consistencyCheck": 5,
     "assumptionSensitivePass": 3,
-    "sources": 10
+    "sources": 13
   },
   "byId": {
     "squat-high": {
@@ -1210,15 +1210,19 @@
     },
     "ohp": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
-        "count": 0,
-        "pass": 0,
-        "fail": 0,
-        "definitionMismatch": 0,
+        "status": "failed",
+        "total": 7,
+        "count": 4,
+        "pass": 2,
+        "fail": 2,
+        "definitionMismatch": 3,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "assumptionSensitivePass": 0,
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://e-kjab.org/archive/detail/304"
+        ]
       },
       "moments": {
         "status": "unvalidated",
@@ -1414,36 +1418,47 @@
     },
     "cable-row": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
+        "status": "definition-mismatch",
+        "total": 2,
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "definitionMismatch": 0,
+        "definitionMismatch": 2,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://www.mdpi.com/2411-5142/2/3/33"
+        ]
       },
       "moments": {
-        "status": "unvalidated",
-        "total": 0,
-        "count": 0,
+        "status": "failed",
+        "total": 2,
+        "count": 2,
         "pass": 0,
-        "fail": 0,
+        "fail": 2,
         "definitionMismatch": 0,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "assumptionSensitivePass": 0,
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://www.mdpi.com/2411-5142/2/3/33"
+        ]
       },
       "muscles": {
-        "status": "unvalidated",
+        "status": "partial",
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "qualitativeCount": 0,
-        "qualitativePass": 0,
+        "qualitativeCount": 2,
+        "qualitativePass": 2,
         "qualitativeFail": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "docs/research/references.md"
+        ],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
       }
     },
     "cable-row-wide": {
@@ -1470,14 +1485,18 @@
         "links": []
       },
       "muscles": {
-        "status": "unvalidated",
+        "status": "partial",
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "qualitativeCount": 0,
-        "qualitativePass": 0,
+        "qualitativeCount": 2,
+        "qualitativePass": 2,
         "qualitativeFail": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "docs/research/references.md"
+        ],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
       }
     },
     "db-reverse-fly": {
@@ -1550,36 +1569,47 @@
     },
     "pulldown": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
+        "status": "definition-mismatch",
+        "total": 2,
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "definitionMismatch": 0,
+        "definitionMismatch": 2,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://www.mdpi.com/2411-5142/2/3/33"
+        ]
       },
       "moments": {
-        "status": "unvalidated",
-        "total": 0,
-        "count": 0,
+        "status": "failed",
+        "total": 2,
+        "count": 2,
         "pass": 0,
-        "fail": 0,
+        "fail": 2,
         "definitionMismatch": 0,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "assumptionSensitivePass": 0,
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://www.mdpi.com/2411-5142/2/3/33"
+        ]
       },
       "muscles": {
-        "status": "unvalidated",
+        "status": "partial",
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "qualitativeCount": 0,
-        "qualitativePass": 0,
+        "qualitativeCount": 2,
+        "qualitativePass": 2,
         "qualitativeFail": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "docs/research/references.md"
+        ],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
       }
     },
     "pulldown-sup": {
@@ -1606,27 +1636,34 @@
         "links": []
       },
       "muscles": {
-        "status": "unvalidated",
+        "status": "partial",
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "qualitativeCount": 0,
-        "qualitativePass": 0,
+        "qualitativeCount": 2,
+        "qualitativePass": 2,
         "qualitativeFail": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "docs/research/references.md"
+        ],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
       }
     },
     "pullup": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
+        "status": "definition-mismatch",
+        "total": 1,
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "definitionMismatch": 0,
+        "definitionMismatch": 1,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+        ]
       },
       "moments": {
         "status": "unvalidated",
@@ -1652,15 +1689,18 @@
     },
     "pullup-wide": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
+        "status": "definition-mismatch",
+        "total": 1,
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "definitionMismatch": 0,
+        "definitionMismatch": 1,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+        ]
       },
       "moments": {
         "status": "unvalidated",
@@ -1686,15 +1726,18 @@
     },
     "chinup": {
       "kinematics": {
-        "status": "unvalidated",
-        "total": 0,
+        "status": "definition-mismatch",
+        "total": 1,
         "count": 0,
         "pass": 0,
         "fail": 0,
-        "definitionMismatch": 0,
+        "definitionMismatch": 1,
         "exploratory": 0,
         "consistencyCheck": 0,
-        "links": []
+        "links": [
+          "docs/research/results/upper-pull-press.md",
+          "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+        ]
       },
       "moments": {
         "status": "unvalidated",
