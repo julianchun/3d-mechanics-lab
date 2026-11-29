@@ -4303,7 +4303,13 @@ export function limbView(pose, forces, side) {
   if (side !== 'R' && side !== 'L') throw new Error('side 必須是 R 或 L');
   const selected = forces.filter((force) => !force.side || force.side === side || force.side === 'mid')
     .map((force) => force.side === 'mid' ? { ...force, F: mul(force.F, 0.5), side } : force);
-  if (side === 'R') return { pose, forces: selected };
+  if (side === 'R') {
+    const right = pose.R;
+    const local = { ...pose };
+    for (const key of ['toeDir', 'kneeDir', 'footUp', 'armPole', 'hinge', 'hipAbdAxis', 'foreRot', 'girdle'])
+      if (right[key] !== undefined) local[key] = right[key];
+    return { pose: local, forces: selected };
+  }
   const left = pose.L || mirrorPoints(pose.R);
   const local = {
     ...pose, R: mirrorPoints(left), Pc: mirrorX(pose.Pc), SC: mirrorX(pose.SC),
