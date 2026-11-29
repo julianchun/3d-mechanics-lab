@@ -4267,13 +4267,43 @@ export function forcesOf(pose, P, lift) {
     if (P.kneesOut > 0) grf[0] -= P.kneesOut * 0.1 * W;
     out.push({ p: cop, F: grf, region: 'foot' });
   }
+  // 舊路徑每個力項均為右半身的一份；中線負重也已均分。
+  for (const force of out) force.side ??= 'R';
   return out;
 }
 
-function musMoment(forces, J, regions) {
+function musMoment(forces, J, regions, side) {
   let M = [0, 0, 0];
-  for (const f of forces) if (regions.includes(f.region)) M = add(M, cross(sub(f.p, J), f.F));
+  for (const f of forces) if (regions.includes(f.region) && (!side || !f.side || f.side === side)) M = add(M, cross(sub(f.p, J), f.F));
   return neg(M);
+}
+
+const mirrorX = (v) => [-v[0], v[1], v[2]];
+const mirrorAxialX = (v) => neg(mirrorX(v));
+const mirrorPoints = (points) => Object.fromEntries(Object.entries(points).map(([key, value]) =>
+  [key, Array.isArray(value) && value.length === 3 ? mirrorX(value) : value]));
+
+// 左側實際座標映入右側局部座標，讓既有的關節軸與肌肉求解器可共用。
+// 角度（含前臂旋前）採解剖方向；左右數值相同，世界座標的軸向向量則反射變號。
+export function limbView(pose, forces, side) {
+  if (side !== 'R' && side !== 'L') throw new Error('side 必須是 R 或 L');
+  const selected = forces.filter((force) => !force.side || force.side === side || force.side === 'mid')
+    .map((force) => force.side === 'mid' ? { ...force, F: mul(force.F, 0.5), side } : force);
+  if (side === 'R') return { pose, forces: selected };
+  const left = pose.L || mirrorPoints(pose.R);
+  const local = {
+    ...pose, R: mirrorPoints(left), Pc: mirrorX(pose.Pc), SC: mirrorX(pose.SC),
+    u: mirrorX(pose.u), f: mirrorX(pose.f), lat: mirrorAxialX(pose.lat),
+    toeDir: mirrorX(left.toeDir || mirrorX(pose.toeDir)),
+    kneeDir: pose.kneeDir && mirrorX(left.kneeDir || mirrorX(pose.kneeDir)),
+    footUp: pose.footUp && mirrorX(left.footUp || mirrorX(pose.footUp)),
+    armPole: pose.armPole && mirrorX(left.armPole || mirrorX(pose.armPole)),
+    hinge: pose.hinge && mirrorAxialX(left.hinge || mirrorAxialX(pose.hinge)),
+    hipAbdAxis: pose.hipAbdAxis && mirrorAxialX(left.hipAbdAxis || mirrorAxialX(pose.hipAbdAxis)),
+    foreRot: left.foreRot ?? pose.foreRot,
+    girdle: left.girdle || pose.girdle,
+  };
+  return { pose: local, forces: selected.map((force) => ({ ...force, p: mirrorX(force.p), F: mirrorX(force.F), side: 'R' })) };
 }
 
 export function forearmAxialDemand(forces, elbow, hand) {
@@ -4624,9 +4654,7 @@ function analyzePose(lift, P, pose, forces) {
   return summarizeAnalysis(lift, pose, dem, q, mus, info, shoulderFrame, shoulderMoment, shoulderPhysical);
 }
 
-export function analyze(lift, P, e) {
-  const pose = solvePose(lift, P, e);
-  const forces = forcesOf(pose, P, lift);
+function checkBalance(lift, P, pose) {
   if (BALANCE_LIFTS.has(lift) && pose.cop && pose.R.heel && pose.R.toe) {
     const actual = (pose.cop[2] - footMidZ(pose)) * 100;
     const target = Number(P.balanceCm) || 0;
@@ -4634,7 +4662,27 @@ export function analyze(lift, P, e) {
       pose.warn.push(`重心設定 ${target.toFixed(1)} cm 無法達到，實際偏移 ${actual.toFixed(1)} cm（正值偏腳尖）`);
     }
   }
+}
+
+export function analyze(lift, P, e) {
+  const pose = solvePose(lift, P, e);
+  const forces = forcesOf(pose, P, lift);
+  checkBalance(lift, P, pose);
   return analyzePose(lift, P, pose, forces);
+}
+
+// 預設以舊半身路徑產生對稱雙側輸入；傳入 pose 與 forces 可分析各側不同的幾何及外力。
+// side='mid' 為全身中線力，limbView 會將它均分給兩側。
+export function analyzeBilateral(lift, P, e, input = {}) {
+  if ((input.pose === undefined) !== (input.forces === undefined)) throw new Error('pose 與 forces 必須一起提供');
+  const pose = input.pose || solvePose(lift, P, e);
+  const rightForces = input.forces || forcesOf(pose, P, lift);
+  if (!pose.L) pose.L = mirrorPoints(pose.R);
+  const forces = input.forces || [...rightForces, ...rightForces.map((force) =>
+    ({ ...force, p: mirrorX(force.p), F: mirrorX(force.F), side: 'L' }))];
+  if (!input.pose) checkBalance(lift, P, pose);
+  const R = limbView(pose, forces, 'R'), L = limbView(pose, forces, 'L');
+  return { pose, forces, R: analyzePose(lift, P, R.pose, R.forces), L: analyzePose(lift, P, L.pose, L.forces) };
 }
 
 export function peakAnalysis(lift, P, n = 20) {
