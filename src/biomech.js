@@ -1406,6 +1406,19 @@ function trunkFrame(Pc, u) {
 }
 
 
+// 角度皆為弧度；flex 向前、side 向右側屈、rot 繞軀幹長軸旋轉。
+// 零側屈與零旋轉直接使用舊式運算，保證各欄位逐位元相同。
+export function trunkFrame3(Pc, { flex = 0, side = 0, rot = 0 } = {}) {
+  const u0 = [0, Math.cos(flex), Math.sin(flex)];
+  if (side === 0 && rot === 0) return trunkFrame(Pc, u0);
+  const u = [Math.sin(side) * Math.cos(flex), Math.cos(side) * Math.cos(flex), Math.sin(flex)];
+  const lateral = [Math.cos(side), -Math.sin(side), 0];
+  const forward = norm(cross(lateral, u));
+  const lat = add(mul(lateral, Math.cos(rot)), mul(forward, Math.sin(rot)));
+  const f = norm(cross(lat, u));
+  return { Pc, u, f, lat, SC: add(Pc, mul(u, BODY.Ltr)) };
+}
+
 function armChain(pose, S, H, pole) {
   const arm = ik2(S, H, BODY.Lu, BODY.Lf, pole);
   pose.R.shoulder = S; pose.R.elbow = arm.mid; pose.R.hand = arm.end;
