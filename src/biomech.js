@@ -1405,6 +1405,7 @@ function trunkFrame(Pc, u) {
   return { Pc, u, f, lat, SC: add(Pc, mul(u, BODY.Ltr)) };
 }
 
+
 function armChain(pose, S, H, pole) {
   const arm = ik2(S, H, BODY.Lu, BODY.Lf, pole);
   pose.R.shoulder = S; pose.R.elbow = arm.mid; pose.R.hand = arm.end;
@@ -4338,16 +4339,7 @@ function solveLinear(K, b) {
   return A.map((r, i) => r[n] / (r[i] || 1e-12));
 }
 
-export function analyze(lift, P, e) {
-  const pose = solvePose(lift, P, e);
-  const forces = forcesOf(pose, P, lift);
-  if (BALANCE_LIFTS.has(lift) && pose.cop && pose.R.heel && pose.R.toe) {
-    const actual = (pose.cop[2] - footMidZ(pose)) * 100;
-    const target = Number(P.balanceCm) || 0;
-    if (Math.abs(actual - target) > 1) {
-      pose.warn.push(`重心設定 ${target.toFixed(1)} cm 無法達到，實際偏移 ${actual.toFixed(1)} cm（正值偏腳尖）`);
-    }
-  }
+export function limbDemands(lift, pose, forces) {
   const R = pose.R, L = LIFTS[lift];
   const dofs = L.dofs, has = (d) => dofs.includes(d);
   const dem = {};
@@ -4403,7 +4395,11 @@ export function analyze(lift, P, e) {
     dem.scElev = dot(Mg, pose.f);
   }
 
-  const q = jointAngles(pose);
+  return { dem, shoulderMoment, shoulderPhysical };
+}
+
+export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
+  const L = LIFTS[lift], dofs = L.dofs, has = (d) => dofs.includes(d);
   const muscles = liftMuscles(lift);
   // 保留 dem.shFwd／shSide 的廣義座標語意供介面與關節快照；肌肉平衡改用
   // 同一胸廓正交基底的外力矩與三維力臂，避免高上舉時 sinc(t) 壓縮方程。
@@ -4582,6 +4578,11 @@ export function analyze(lift, P, e) {
       force: children.reduce((s, x) => s + mus[x.m.id].force, 0), l, lRigid: null,
       len: l > 1.12 ? '拉長' : l < 0.9 ? '縮短' : '中段' };
   }
+  return { mus, info, shoulderFrame };
+}
+
+function summarizeAnalysis(lift, pose, dem, q, mus, info, shoulderFrame, shoulderMoment, shoulderPhysical) {
+  const has = (d) => LIFTS[lift].dofs.includes(d);
   // 關節負擔
   const rom = {};
   if (has('hipExt') && deg(q.hipFlex) > ROM_HINTS.hipFlex) rom.hip = '髖屈曲接近模型提示線';
@@ -4614,6 +4615,26 @@ export function analyze(lift, P, e) {
     shoulderLong = { external: shoulderPhysical[2], muscle, constraint: shoulderPhysical[2] - muscle };
   }
   return { pose, dem, q, mus, joints, rom, forearmContactMoment, shoulderLong };
+}
+
+function analyzePose(lift, P, pose, forces) {
+  const { dem, shoulderMoment, shoulderPhysical } = limbDemands(lift, pose, forces);
+  const q = jointAngles(pose);
+  const { mus, info, shoulderFrame } = solveMuscles(lift, P, dem, q, shoulderPhysical);
+  return summarizeAnalysis(lift, pose, dem, q, mus, info, shoulderFrame, shoulderMoment, shoulderPhysical);
+}
+
+export function analyze(lift, P, e) {
+  const pose = solvePose(lift, P, e);
+  const forces = forcesOf(pose, P, lift);
+  if (BALANCE_LIFTS.has(lift) && pose.cop && pose.R.heel && pose.R.toe) {
+    const actual = (pose.cop[2] - footMidZ(pose)) * 100;
+    const target = Number(P.balanceCm) || 0;
+    if (Math.abs(actual - target) > 1) {
+      pose.warn.push(`重心設定 ${target.toFixed(1)} cm 無法達到，實際偏移 ${actual.toFixed(1)} cm（正值偏腳尖）`);
+    }
+  }
+  return analyzePose(lift, P, pose, forces);
 }
 
 export function peakAnalysis(lift, P, n = 20) {
