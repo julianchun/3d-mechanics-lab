@@ -307,7 +307,8 @@ export class Rig {
       for (const [i, side] of ['R', 'L'].entries()) {
         const v = pose.visualLegs[side];
         const L = len(sub(v.knee, v.ankle));
-        _m.makeBasis(V(norm(cross(fu, t))).multiplyScalar(L), V(fu).multiplyScalar(L), V(t).multiplyScalar(L)).setPosition(V(v.ankle));
+        const footDir = v.toeDir || t, footUp = v.footUp || fu;
+        _m.makeBasis(V(norm(cross(footUp, footDir))).multiplyScalar(L), V(footUp).multiplyScalar(L), V(footDir).multiplyScalar(L)).setPosition(V(v.ankle));
         this.boneMeshes.foot[i].matrix.copy(i ? new THREE.Matrix4().multiplyMatrices(MIRROR, _m) : _m);
         this.boneMeshes.foot[i].matrixWorldNeedsUpdate = true;
       }

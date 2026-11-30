@@ -3124,23 +3124,49 @@ function legExtPose(P, e) { return kneeMachinePose(P, e, 'ext'); }
 function legCurlPose(P, e) { return kneeMachinePose(P, e, 'curl'); }
 
 function restingOppositeLeg(pose, kind) {
+  // 保留原本分析用的對側資料：analyzeBilateral 會讀 pose.L 的角度；畫面改用 visualLegs。
+  const analysisLeg = mirrorPoints(pose.R);
+  if (kind === 'press') {
+    analysisLeg.ankle = [-BODY.hipHalf - 0.43, 0.1, 0.3];
+    analysisLeg.knee = ik2(analysisLeg.hip, analysisLeg.ankle, BODY.Lt, BODY.Ls, [0, 0.8, 0.4]).mid;
+    analysisLeg.heel = add(analysisLeg.ankle, [0, -0.07, -0.07]);
+    analysisLeg.toe = add(analysisLeg.ankle, [0, -0.07, 0.18]);
+  } else if (kind === 'prone') {
+    analysisLeg.ankle = add(analysisLeg.knee, mul(norm([-0.24, -0.12, -BODY.Ls * 0.9]), BODY.Ls));
+    analysisLeg.heel = add(analysisLeg.ankle, [0, 0, -0.06]);
+    analysisLeg.toe = add(analysisLeg.ankle, [0, 0, -0.25]);
+  } else {
+    analysisLeg.ankle = add(analysisLeg.knee, mul(norm([-0.24, -BODY.Ls * 0.95, 0.12]), BODY.Ls));
+    analysisLeg.heel = add(analysisLeg.ankle, [0, 0, -0.06]);
+    analysisLeg.toe = add(analysisLeg.ankle, [0, 0, 0.19]);
+  }
   const left = mirrorPoints(pose.R);
   if (kind === 'press') {
-    // 對側腳放在座椅旁的地面，不碰移動滑台；屬教練示範擺位，無指定機型出處。
-    left.ankle = [-BODY.hipHalf - 0.43, 0.1, 0.3];
-    left.knee = ik2(left.hip, left.ankle, BODY.Lt, BODY.Ls, [0, 0.8, 0.4]).mid;
-    left.heel = add(left.ankle, [0, -0.07, -0.07]);
-    left.toe = add(left.ankle, [0, -0.07, 0.18]);
+    // 對側腳在機架外的座椅旁踩地；腳與小腿避開左側導軌及立柱。
+    left.ankle = [-0.55, BODY.ankleH + 0.002, -0.10];
+    left.knee = ik2(left.hip, left.ankle, BODY.Lt, BODY.Ls, [-1, 0.5, 0.3]).mid;
+    left.heel = add(left.ankle, [0, -BODY.ankleH + 0.02, -0.06]);
+    left.toe = add(left.ankle, [0, -BODY.ankleH + 0.02, 0.19]);
+    left.toeDir = [0, 0, 1]; left.footUp = [0, 1, 0];
   } else if (kind === 'prone') {
-    left.ankle = add(left.knee, mul(norm([-0.24, -0.12, -BODY.Ls * 0.9]), BODY.Ls));
+    // 大腿貼著臥墊，對側小腿沿工作腿旁伸直，不再向凳外側偏出。
+    left.ankle = add(left.knee, mul(norm([-0.03, -0.05, -1]), BODY.Ls));
     left.heel = add(left.ankle, [0, 0, -0.06]);
     left.toe = add(left.ankle, [0, 0, -0.25]);
+    left.toeDir = [0, 0, -1]; left.footUp = [0, 1, 0];
   } else {
-    left.ankle = add(left.knee, mul(norm([-0.24, -BODY.Ls * 0.95, 0.12]), BODY.Ls));
+    // 對側大腿放低到椅墊並向外微張，小腿垂在槓桿外側，避開壓墊、滾輪與轉軸。
+    const seat = pose.boxes[0], seatTop = seat.c[1] + seat.s[1] / 2;
+    // BodyParts3D 大腿網格最低面約在股骨中心線下方 0.067 倍股長；留 2 cm 以內接觸淨空。
+    left.hip = [left.hip[0], seatTop + 0.02 + 0.067 * BODY.Lt, left.hip[2]];
+    const side = Math.min(0.43 + (BODY.heightM - 1.5) * 0.14 + left.hip[0], BODY.Lt * 0.94);
+    left.knee = add(left.hip, [-side, 0, Math.sqrt(BODY.Lt ** 2 - side ** 2)]);
+    left.ankle = add(left.knee, mul(norm([-0.12, -0.8, 0.5]), BODY.Ls));
     left.heel = add(left.ankle, [0, 0, -0.06]);
     left.toe = add(left.ankle, [0, 0, 0.19]);
+    left.toeDir = [0, 0, 1]; left.footUp = [0, 1, 0];
   }
-  pose.L = left;
+  pose.L = analysisLeg;
   pose.visualLegs = { R: pose.R, L: mirrorPoints(left) };
   return pose;
 }
