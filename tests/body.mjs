@@ -36,7 +36,7 @@ assert.equal(afterDefault.pose.ok, reference.pose.ok, '硬舉鏈結狀態一致'
 assert.equal(afterDefault.pose.ok, true, '小身材硬舉可解');
 
 // 全清單以各變化式的預設參數掃描，器械可調後兩種身材均須可解。
-assert.equal(CATALOG.length, 72);
+assert.equal(CATALOG.length, 76);
 for (const [label, body] of [['160 cm 女性', small], ['190 cm 男性', tall]]) {
   const failures = [];
   withBody(body, () => {

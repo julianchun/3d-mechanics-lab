@@ -591,6 +591,17 @@ export const SOURCES = {
   },
 };
 
+// 單腿條目沿用原機型資料；文獻僅支持器械或肌群趨勢，未驗證此單側擺位與負重。
+for (const [id, base, note] of [
+  ['single-leg-ext', 'leg-ext', '右腿為工作腿；預設配重取雙腿版總配重的一半，全部由工作腿承擔。對側腿離開滾輪。'],
+  ['single-leg-curl-seated', 'leg-curl', '右腿為工作腿；預設配重取雙腿版總配重的一半，全部由工作腿承擔。對側腿離開滾輪。'],
+  ['single-leg-curl-prone', 'lying-leg-curl', '右腿為工作腿；預設配重取雙腿版總配重的一半，全部由工作腿承擔。對側腿離開滾輪。'],
+  ['single-leg-press', 'leg-press', '右腿為工作腿；示範總阻力取雙腿版一半，包含同款 50 kg 空滑台與較少掛片。對側腳放在座椅旁地面，不碰滑台；擺位屬教練原則／未有同機型出處。'],
+]) {
+  SOURCES[id] = { ...SOURCES[base], assumptions: [note, ...SOURCES[base].assumptions],
+    trendNote: '單腿版目前僅作與雙腿每肢的模型等價檢查，沒有同條件單側實測驗證。' };
+}
+
 // 當參數被使用者自訂、對不上清單變化式時，依 lift 對應預設來源鍵
 const LIFT_FALLBACK_ID = {
   pushup: 'pushup', dips: 'dips', pullup: 'pullup', assistpullup: 'assist-pullup',
@@ -607,11 +618,15 @@ const LIFT_FALLBACK_ID = {
   hipthrust: 'hip-thrust',
   smith: 'smith-squat',
   legpress: 'leg-press',
+  singlelegpress: 'single-leg-press',
   pulldown: 'pulldown',
   cablerow: 'cable-row',
   pushdown: 'pushdown',
   legext: 'leg-ext',
   legcurl: 'leg-curl',
+  singlelegext: 'single-leg-ext',
+  singlelegcurlseated: 'single-leg-curl-seated',
+  singlelegcurlprone: 'single-leg-curl-prone',
   chestpress: 'chest-press',
   pecdeck: 'pec-deck',
   reversedeck: 'reverse-deck',

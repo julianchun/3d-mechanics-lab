@@ -28,13 +28,13 @@
     "rdl": { "source": "docs/research/technique-principles.md", "targets": [{"name": "膕繩肌", "ids": ["hams"]}, {"name": "臀大肌", "ids": ["gmax"]}], "synergists": [{"name": "內收大肌", "ids": ["addmag"]}], "stabilizers": [{"name": "腰背伸肌", "ids": ["erec"]}, {"name": "背闊肌", "ids": ["lat"]}], "targetOrder": ["膕繩肌", "臀大肌"] }
   },
   "entries": {
-    "squat-high": "squat", "squat-low": "squat", "front-squat": "squat", "goblet-squat": "squat", "smith-squat": "squat", "leg-press": "squat", "hack-squat": "squat", "deadlift": "deadlift",
+    "squat-high": "squat", "squat-low": "squat", "front-squat": "squat", "goblet-squat": "squat", "smith-squat": "squat", "leg-press": "squat", "single-leg-press": "squat", "hack-squat": "squat", "deadlift": "deadlift",
     "deficit-dl": "deadlift", "block-pull": "deadlift", "sumo": "sumo", "rdl": "rdl", "good-morning": "hinge", "hip-thrust": "hinge", "back-extension": "backext", "glute-bridge": "hinge",
     "bench": "chest", "incline-bench": "chest", "cg-bench": "closepress", "floor-press": "chest", "db-bench": "chest", "db-bench-incline": "chest", "pushup": "chest", "pushup-feet": "chest",
     "pushup-hands": "chest", "chest-press": "chest", "pec-deck": "chest", "reverse-deck": "rearfly", "machine-press": "shoulderpress", "cable-fly-high": "chest", "cable-fly-mid": "chest", "cable-fly-low": "chest",
     "ohp": "shoulderpress", "db-press": "shoulderpress", "dips": "dips", "dips-upright": "dips", "row": "row", "row-sup": "row", "cable-row": "row", "cable-row-wide": "row",
     "db-reverse-fly": "rearfly", "uprow": "uprow", "pulldown": "pulldown", "pulldown-sup": "pulldown", "pullup": "pulldown", "pullup-wide": "pulldown", "chinup": "pulldown", "assist-pullup": "pulldown",
-    "assist-chinup": "pulldown", "leg-ext": "legext", "calf-raise-standing": "calf", "calf-raise-seated": "calf", "hip-abduction": "hipabd", "hip-adduction": "hipadd", "leg-curl": "legcurl", "lying-leg-curl": "legcurl",
+    "assist-chinup": "pulldown", "leg-ext": "legext", "single-leg-ext": "legext", "calf-raise-standing": "calf", "calf-raise-seated": "calf", "hip-abduction": "hipabd", "hip-adduction": "hipadd", "leg-curl": "legcurl", "lying-leg-curl": "legcurl", "single-leg-curl-seated": "legcurl", "single-leg-curl-prone": "legcurl",
     "pushdown": "triceps", "skull-crusher": "triceps", "db-overhead-ext": "triceps", "cable-overhead-ext": "triceps", "preacher-curl": "curl", "incline-db-curl": "curl", "db-front-raise": "front-raise", "db-pullover": "pullover", "chest-supported-row": "row", "cable-pull-through": "hinge", "curl": "curl", "reverse-curl": "curl", "lat-raise": "raise", "db-curl": "curl", "hammer-curl": "curl", "shrug": "shrug"
   }
 }

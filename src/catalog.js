@@ -27,6 +27,7 @@ export const CATALOG = [
   { id: 'goblet-squat', name: '高腳杯深蹲', cat: 'squat', equip: 'dumbbell', lift: 'goblet', set: {}, alias: ['goblet squat', '高腳杯', '酒杯深蹲'] },
   { id: 'smith-squat', name: '史密斯深蹲', cat: 'squat', equip: 'machine', lift: 'smith', set: {}, alias: ['smith'] },
   { id: 'leg-press', name: '45° 腿推機', cat: 'squat', equip: 'machine', lift: 'legpress', set: {}, alias: ['leg press'] },
+  { id: 'single-leg-press', name: '單腿 45° 腿推機', cat: 'squat', equip: 'machine', lift: 'singlelegpress', set: {}, alias: ['single leg press', '單腳腿推'] },
   { id: 'hack-squat', name: '哈克深蹲機', cat: 'squat', equip: 'machine', lift: 'hacksquat', set: {}, alias: ['hack squat'] },
   // 髖鉸鏈
   { id: 'deadlift', name: '硬舉（傳統）', cat: 'hinge', equip: 'barbell', lift: 'deadlift', set: { style: 'conv', start: 0 }, alias: ['deadlift', 'dl'] },
@@ -78,12 +79,15 @@ export const CATALOG = [
   { id: 'assist-chinup', name: '輔助反手引體機', cat: 'vpull', equip: 'machine', lift: 'assistpullup', set: { grip: 'sup', width: 1.1 }, alias: ['assisted chin-up'] },
   // 單關節
   { id: 'leg-ext', name: '腿伸機', cat: 'iso', equip: 'machine', lift: 'legext', set: {}, alias: ['leg extension'] },
+  { id: 'single-leg-ext', name: '單腿腿伸機', cat: 'iso', equip: 'machine', lift: 'singlelegext', set: {}, alias: ['single leg extension', '單腳腿伸'] },
   { id: 'calf-raise-standing', name: '站姿提踵機', cat: 'iso', equip: 'machine', lift: 'calfraise', set: { posture: 'standing', knee: 90, load: 60, range: 1 }, alias: ['standing calf raise'] },
   { id: 'calf-raise-seated', name: '坐姿提踵機', cat: 'iso', equip: 'machine', lift: 'calfraise', set: { posture: 'seated', knee: 90, load: 45, range: 1 }, alias: ['seated calf raise'] },
   { id: 'hip-abduction', name: '臀外展機', cat: 'iso', equip: 'machine', lift: 'hipabd', set: { direction: 'abd', lean: 0, load: 35 }, alias: ['hip abduction'] },
   { id: 'hip-adduction', name: '臀內收機', cat: 'iso', equip: 'machine', lift: 'hipabd', set: { direction: 'add', lean: 0, load: 35 }, alias: ['hip adduction'] },
   { id: 'leg-curl', name: '坐姿腿彎舉', cat: 'iso', equip: 'machine', lift: 'legcurl', set: { posture: 'seated' }, alias: ['leg curl', 'seated'] },
   { id: 'lying-leg-curl', name: '俯臥腿彎舉', cat: 'iso', equip: 'machine', lift: 'legcurl', set: { posture: 'lying' }, alias: ['leg curl', 'lying'] },
+  { id: 'single-leg-curl-seated', name: '單腿坐姿腿彎舉', cat: 'iso', equip: 'machine', lift: 'singlelegcurlseated', set: {}, alias: ['single leg curl', '單腳坐姿腿彎舉'] },
+  { id: 'single-leg-curl-prone', name: '單腿俯臥腿彎舉', cat: 'iso', equip: 'machine', lift: 'singlelegcurlprone', set: {}, alias: ['single prone leg curl', '單腳俯臥腿彎舉'] },
   { id: 'pushdown', name: '滑輪三頭下壓', cat: 'iso', equip: 'cable', lift: 'pushdown', set: {}, alias: ['pushdown', 'triceps'] },
   { id: 'skull-crusher', name: '仰臥三頭伸展', cat: 'iso', equip: 'barbell', lift: 'skullcrusher', set: {}, alias: ['skull crusher', 'lying triceps extension', '法式推舉'] },
   { id: 'db-overhead-ext', planned: true, name: '坐姿過頭啞鈴三頭伸展', cat: 'iso', equip: 'dumbbell', lift: 'dboverheadext', set: {}, alias: ['overhead dumbbell triceps extension', '過頭三頭伸展'] },
