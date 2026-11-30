@@ -44,7 +44,7 @@ const REFS = {
   titanium_legpress: { authors: 'Titanium Strength', year: null, title: 'Genesis 45-Degree Leg Press（GS-45LP）', venue: '原廠產品規格 PDF', url: 'https://www.titaniumstrength.co.uk/productpdf/download/file/id/1402/name/45-Degree_Leg_Press.pdf/', tag: '原廠規格' },
   hs_glutedrive: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Glute Drive', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive', tag: '原廠規格' },
   hs_beltsquat: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Belt Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat', tag: '原廠規格' },
-  hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat', tag: '原廠規格' },
+  hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat', tag: '原廠規格' },
   lf_seatedpress: { authors: 'Life Fitness', year: null, title: 'Insignia Series Seated Leg Press', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press', tag: '原廠規格' },
   lf_row: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Iso-Lateral Row', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row', tag: '原廠規格' },
   rogue_indytbar: { authors: 'Rogue Fitness', year: null, title: 'Rogue Indy T-Bar Row', venue: '原廠產品頁', url: 'https://www.roguefitness.com/rogue-indy-t-bar-row-kit', tag: '原廠規格' },
@@ -411,7 +411,7 @@ export const SOURCES = {
   'pendulum-squat': {
     assumptions: [
       '骨盆沿半徑 1.50 m 的圓弧移動；背與肩靠墊及足板的兩接點平衡沿用哈克機求解。',
-      'Hammer Strength 原廠確認鐘擺機、可調足板與 246×114×206 cm 整機外廓；轉軸座標、擺臂半徑、掛片槓桿比及阻力曲線未查證，預設等效阻力 70 kg。',
+      'Hammer Strength 原廠確認可調足板、背墊與 246×114×206 cm 外廓，並描述上重下輕的阻力；模型採常量 70 kg 切線力，未重現該阻力曲線，轉軸座標、擺臂半徑及掛片槓桿比未查證。',
     ], refs: ['hs_pendulum', 'escamilla2001_var'],
     trendNote: 'Pendulum-X 的複合連桿可能不等同單一圓弧；目前沒有同機力矩驗證。',
   },
@@ -425,14 +425,14 @@ export const SOURCES = {
   'chest-supported-row-machine': {
     assumptions: [
       '胸口貼靠墊、臀部坐穩；固定握把往前提供阻力，胸墊沿法向只受壓，座位補足合力。',
-      'Hammer Strength 原廠有胸靠板載划船機；模型 35° 胸墊、水平握把力線、45 kg 雙手等效阻力和 1:1 槓桿比均未查證。',
+      'Hammer Strength 原廠有可調座椅、胸墊與左右獨立機械臂；模型 35° 胸墊、臂長適配的水平握把路徑、45 kg 雙手等效阻力和 1:1 槓桿比均未查證。',
     ], refs: ['lf_row', 'fenwick2009'],
     trendNote: '划船文獻不是此固定握把機的同條件量測。',
   },
   't-bar-row': {
     assumptions: [
       '地雷管轉軸固定在地面，握把中心繞固定半徑 1.61 m 運動；模型將掛片重量換成手部等效垂直力。',
-      'Rogue 原廠證實 T 槓踏台與需固定的地雷管；轉軸前後距離 1.45 m、掛片到握把槓桿比 1.05、預設 45 kg 均未查證。',
+      'Rogue 原廠證實 T 槓踏台與需固定的地雷管；轉軸前後距離預設 1.45 m，高身材按站位調整，掛片到握把槓桿比 1.05、預設 45 kg 均未查證。',
     ], refs: ['rogue_indytbar', 'fenwick2009'],
     trendNote: '既有槓鈴划船研究不能驗證地雷管轉軸反力。',
   },

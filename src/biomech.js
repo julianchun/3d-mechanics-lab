@@ -1051,6 +1051,7 @@ Object.assign(LIFTS, {
   },
   pendulumsquat: {
     name: '鐘擺深蹲機', topLabel: '站起', bottomLabel: '最低點',
+    viewCenter: [0, 1.08, 0.05], viewScale: 1.35,
     ground: true, dofs: ['hipExt', 'hipAbd', 'kneeExt', 'ankPF', 'trunkExt'],
     pose: pendulumSquatPose, loads: pendulumSquatLoads, reactions: hackSquatReactions,
     moving: ['hipExt', 'kneeExt'],
@@ -1072,7 +1073,7 @@ Object.assign(LIFTS, {
     standardNote: '背靠穩、腳掌踩踏板中段；膝沿腳掌方向屈伸，最低點保持骨盆貼座椅。',
   },
   chestsupportedrowmachine: {
-    forearmContact: 'sharedRigid', name: '胸靠划船機', topLabel: '拉至肋側', bottomLabel: '手臂伸直',
+    forearmContact: 'fixed', name: '胸靠划船機', topLabel: '拉至肋側', bottomLabel: '手臂伸直',
     seated: true, dofs: ['shFwd', 'shSide', 'elbExt', 'scRet', 'trunkExt'],
     pose: chestRowMachinePose, loads: pushLoads, reactions: chestRowReactions,
     moving: ['shFwd', 'elbExt', 'scRet'],
@@ -1978,7 +1979,7 @@ function rowPose(P, e) {
     const fl = rad(P.flare);
     const pole = norm(add(add(mul(r.tf.f, -Math.cos(fl)), mul(r.tf.lat, Math.sin(fl))), mul(r.tf.u, -0.3)));
     armChain(p, r.S, r.bar, pole);
-    return systemComZ(p, r.bar, BAR_RATIO.row);
+    return systemComZ(p, r.bar, P._tbarLoadRatio ?? BAR_RATIO.row);
   };
   const footMid = A[2] + (0.19 - 0.06) * toe[2] / 2;
   const r = at(bisect((th) => com(th) - footMid - (P.balanceCm || 0) / 100, rad(-30), rad(30)));
@@ -2539,7 +2540,16 @@ function horizontalLegPressPose(P, e) {
 
 function chestRowMachinePose(P, e) {
   const pose = chestSupportedRowPose({ ...P, benchAngle: 35 }, e);
-  const H = pose.R.hand, pivot = [0, 1.08, -0.65];
+  const S = pose.R.shoulder, pivot = [0, 0.90, 1.25];
+  // 把手在胸前沿水平方向移動；啞鈴版的垂直軌跡不適用此固定握把。
+  const reachScale = (BODY.Lu + BODY.Lf) / (DEFAULT_BODY.Lu + DEFAULT_BODY.Lf);
+  const H = [S[0] + 0.15 * reachScale, S[1] - 0.27 * reachScale,
+    S[2] + lerp(0.12, 0.48, e) * reachScale];
+  const reachable = armChain(pose, S, H, [0.55, -0.45, -0.35]);
+  pose.ok = pose.ok && reachable;
+  pose.conflict = pose.ok ? undefined : (pose.conflict || '手臂無法達到固定划船握把');
+  pose.R.grip = pose.R.hand;
+  pose.bar = [0, H[1], H[2]];
   pose.dumbbells = undefined;
   pose.barW = P.load * MACHINES.chestsupportedrowmachine.leverRatio / BODY.mass;
   pose.push = { p: H, d: [0, 0, -1], region: 'fore' };
@@ -2555,13 +2565,16 @@ function chestRowMachinePose(P, e) {
 
 function tBarRowPose(P, e) {
   const M = MACHINES.tbarrow;
-  const pose = rowPose({ ...P, grip: 1.15, supin: 'pro', _tbarPivotZ: M.pivotZ }, e);
+  // 較高身材站得更靠近固定轉軸，選用較近的握點以維持可及行程。
+  const pivotZ = M.pivotZ + 0.10 * Math.max(0, BODY.heightM - DEFAULT_BODY.heightM);
+  const pose = rowPose({ ...P, grip: 1.15, supin: 'pro', _tbarPivotZ: pivotZ,
+    _tbarLoadRatio: P.load * M.leverRatio / BODY.mass }, e);
   pose.barW = P.load * M.leverRatio / BODY.mass;
   pose.barStyle = 'none';
-  const pivot = [0, 0.08, M.pivotZ], H = pose.bar;
+  const pivot = [0, 0.08, pivotZ], H = pose.bar;
   pose.boxes = [
     box([0, 0.035, 0.08], [0.76, 0.07, 0.82], 0, 'frame'),
-    box([0, 0.08, M.pivotZ], [0.20, 0.14, 0.20], 0, 'glass'),
+    box([0, 0.08, pivotZ], [0.20, 0.14, 0.20], 0, 'glass'),
     boxAlong(lerpV(pivot, H, 0.5), norm(sub(H, pivot)), [0.055, len(sub(H, pivot)), 0.055], 'frame'),
     box([0, H[1], H[2]], [0.45, 0.035, 0.035], 0, 'frame'),
   ];

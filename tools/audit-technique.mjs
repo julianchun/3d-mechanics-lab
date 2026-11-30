@@ -12,6 +12,7 @@ const deadliftIds = new Set(['deadlift', 'deficit-dl', 'block-pull', 'sumo']);
 // 依 limitations.md 中已列的肌肉分配偏差；未在此列者僅標成姿勢／模型待判讀。
 const knownModel = new Set(['cg-bench', 'db-bench-incline', 'reverse-deck', 'machine-press', 'db-press',
   'dips', 'dips-upright', 'deadlift', 'deficit-dl', 'block-pull', 'sumo', 'rdl',
+  'pendulum-squat',
   'row', 'row-sup', 'cable-row', 'cable-row-wide', 'db-reverse-fly',
   'uprow', 'pulldown', 'pulldown-sup', 'pullup', 'pullup-wide', 'chinup', 'assist-pullup',
   'assist-chinup', 'reverse-curl', 'hammer-curl']);

@@ -19,7 +19,7 @@ const compareAnalysis = (actual, expected, label) => {
 };
 
 const selectable = CATALOG.filter((c) => !c.planned && LIFTS[c.lift] && !LIFTS[c.lift].unilateral);
-assert.equal(selectable.length, 69, '可選清單項目數');
+assert.equal(selectable.length, 75, '可選清單項目數');
 for (const c of selectable) for (const e of [0, 0.25, 0.5, 0.75, 1]) {
   const P = { ...defaultParams(c.lift), ...c.set };
   const legacy = analyze(c.lift, P, e);

@@ -233,7 +233,7 @@
 | 三頭下壓、槓鈴彎舉 | 三頭下壓使用 LCM-CC 滑車高檔 1.92 m；握距與前臂矢狀面投影由閉鏈幾何求出，避免少數身材把手推到臂長之外 | 1.92 m 在原廠可調滑車範圍內；實際出繩中心、站位與短桿尺寸仍**未查證**。若姿勢不可達，介面顯示繁中警告。 |
 | 引體向上／輔助引體的懸垂起點 | 固定握點 2.35 m；按臂長與握距求近乎伸直的肩高，腿部彎曲距離按腿長縮放。三身材底點腳尖離地約 71／43／15 cm（徒手），輔助機約 61／32／2.5 cm | 由握點—肩—臂長及腿長的幾何必要條件推得；2.35 m 握點及輔助機膝墊高度仍為**未查證的示範值**。矮身材可踩踏台抓槓，懸吊後離台；踏台不計入運動中的支撐或負重。原廠 [Life Fitness PWR Play](https://www.lifefitness.com/en-us/catalog/strength-training/cable-machines-functional-trainers/pwr-play) 說明輔助引體站有可折疊腳踏，但未公布握點與腳踏距離；1.5 m 身材需要能讓腳到約 0.7 m 高的上槓輔助，其實機可用性尚未核對。 |
 
-三身材 × 76 項 × 21 點掃描：1.5 m／50 kg 女性、預設及 2.0 m／110 kg 男性各正常 1596 點、警告 0 點。先前矮身材的 66 點不可達已由骨長幾何修正；器械實際握點、膝墊與踏台刻度仍須以實機核對。
+三身材 × 82 項 × 21 點掃描：1.5 m／50 kg 女性、預設及 2.0 m／110 kg 男性各正常 1722 點、警告 0 點。先前矮身材的 66 點不可達已由骨長幾何修正；器械實際握點、膝墊與踏台刻度仍須以實機核對。
 
 ## 10. T41 新增動作的器材規格
 
@@ -253,9 +253,39 @@
 
 ## T50 新增雙側器械
 
-- **臀推機**：[Hammer Strength Plate Loaded Glute Drive 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive)列出雙圈腰帶、半圓背墊、止滑腳平台及整機 173×149×102 cm。模型沿用臀推背墊與腳底兩接點、μ=0.5；預設腰帶等效負重 90 kg。腰帶力線、背墊接觸高度、機臂轉軸與槓桿比均**未查證**。
-- **腰帶深蹲機**：[Hammer Strength Plate Loaded Belt Squat 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)列出四掛點起始阻力 28、30、32、34 kg，外廓 198×160×132 cm，並說明可讓使用者選擇自由路徑。模型以骨盆下方 12 cm 的垂直等效拉力、60 kg 總阻力和 1:1 槓桿比示範；各掛點的實際力臂、腰帶位置與用戶姿勢均**未查證**。扶手只作視覺支架，不提供人體反力。
-- **鐘擺深蹲機**：[Hammer Strength Pendulum-X 原廠頁](https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat)列出整機 246×114×206 cm；[原廠圖文](https://www.lifefitness.com/Kentico13CoreBase/media/LFMedia/LF-PDFs/Global/2025/HSPL%20Movement/HS-DYK_Pendulum-X_05152025_V7.pdf)描述可調足板與上端阻力較高的阻力型態。模型用單一半徑 1.50 m 圓弧、轉軸高度 2.15 m／前後座標 0.30 m、等效阻力 70 kg、1:1 槓桿比；真機連桿路徑、轉軸座標、半徑、掛片槓桿比、上端／底端阻力曲線均**未查證**。背肩墊與足板反力沿用哈克深蹲的平衡近似。
-- **坐姿水平腿推機**：[Life Fitness Insignia 坐姿腿推原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press)列出外廓 201×114×164 cm、標準配重 167 kg，但未提供純水平踏板力線；[Technogym 水平腿推零件圖](https://isp.technogym.com/isp/resources/WW_Horizontal%20Leg%20Press-M056-M456_Exploded-drawing-21.pdf)確認另有水平機型。模型採固定座椅 25° 後傾、水平踏板路徑、90 kg 雙腳合計等效實感阻力。踏板軌道、座高、滑輪比、摩擦與配重到腳底實力換算均**未查證**；不宣稱對應同一台實機。
-- **胸靠划船機**：[Hammer Strength 胸靠板載划船原廠頁](https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row)確認胸墊及坐姿器械結構。模型以 35° 胸墊、雙側固定握把、水平握把反力、胸墊法向反力與座墊合力，雙手總等效阻力 45 kg。握把真實弧線、轉軸、槓桿比、胸墊尺寸與配重實感均**未查證**。
-- **T 槓划船**：[Rogue Indy T-Bar Row 原廠頁](https://www.roguefitness.com/rogue-indy-t-bar-row-kit)列出踏台外廓約 61.7×91.4 cm、4° 斜度，須搭配固定在地面或牆／架上的地雷管轉軸。模型採轉軸在腳後 1.45 m、高 8 cm，握把中心繞固定半徑 1.61 m，掛片到手的等效槓桿比 1.05、預設掛片 45 kg。轉軸相對人體座標、槓片質心、實際握點及槓桿比均**未查證**；握把等效垂直力未計算槓本身的轉動慣量。
+### 臀推機
+
+- **查得的構造**：[Hammer Strength Glute Drive 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive)列出雙圈腰帶、半圓背墊、止滑腳平台、15° 腳平台與整機 173×149×102 cm；標稱起始阻力 20 kg。
+- **負重假設**：模型預設腰帶等效向下阻力 90 kg，直接作用在骨盆；未把原廠 20 kg 起始阻力與掛片重量換算為真實腰帶張力，機臂轉軸、力線與槓桿比**未查證**。
+- **姿勢與接觸假設**：沿用槓鈴臀推的背墊、腳底兩接點及背墊摩擦 μ=0.5；背墊接觸高度**未查證**。模型腳平台是平面，沒有重現原廠 15° 坡度。
+
+### 腰帶深蹲機
+
+- **查得的構造**：[Hammer Strength Belt Squat 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)列出四掛點起始阻力 28、30、32、34 kg，外廓 198×160×132 cm；不同掛點與掛片桿會改變實感阻力。
+- **負重假設**：骨盆下方 12 cm 承受 60 kg 等效垂直拉力，掛點槓桿比暫設 1:1；腰帶力線、實際掛點力臂與掛片到人體的換算均**未查證**。
+- **姿勢與接觸假設**：沿用深蹲的膝前移與足底反力求解；扶手只顯示外觀，沒有手部反力。站位、腰帶位置與足板壓力中心均未經實機核對。
+
+### 鐘擺深蹲機
+
+- **查得的構造**：[Hammer Strength Pendulum-X 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat)列出整機 246×114×206 cm；[原廠說明](https://www.lifefitness.com/Kentico13CoreBase/media/LFMedia/LF-PDFs/Global/2025/HSPL%20Movement/HS-DYK_Pendulum-X_05152025_V7.pdf)指出可調足板與背墊，阻力在頂端較高、底端較低。
+- **軌跡假設**：骨盆沿半徑 1.50 m 的單一圓弧移動，轉軸高 2.15 m、前後座標 0.30 m；真機複合連桿、轉軸座標、半徑及可動背墊軌跡**未查證**。
+- **負重假設**：肩墊受 70 kg 等效切線阻力、掛片槓桿比 1:1；此常量阻力沒有重現原廠「上重下輕」曲線，起始阻力、掛片力臂與曲線逐點值**未查證**。
+- **接觸假設**：背肩墊與足板反力沿用哈克深蹲的兩接點平衡；足板角、接觸位置與摩擦未量測。底端軀幹力矩反向及腹直肌偏高見[模型限制](limitations.md#t50-新增六項雙側器械)。
+
+### 坐姿水平腿推機
+
+- **查得的構造**：[Life Fitness Insignia 坐姿腿推原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press)列出外廓 201×114×164 cm、標準配重 167 kg，但沒有足底水平反力資料。其外廓與配重不得直接當成力線或實感負重。
+- **軌跡與座椅假設**：踏板只沿水平線移動；骨盆高 55 cm、椅背後傾 25°、踏板腳位高 60–78 cm。這些座標與座椅角度**未查證**。
+- **負重與接觸假設**：雙腳合計 90 kg 等效水平實感阻力、每腿一半；沒有重現該機型的滑輪比、摩擦或配重到腳底力的換算，椅背與坐墊合力為簡化支撐。
+
+### 胸靠划船機
+
+- **查得的構造**：[Hammer Strength Iso-Lateral Row 原廠頁](https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row)確認可調座椅、胸墊與左右獨立的機械臂；握把具有內聚／外展弧線，原廠描述為水平划船。
+- **姿勢與軌跡假設**：胸墊沿用 35° 上斜凳近似，雙手握把在胸前水平移動；手與肩的距離按臂長縮放，代表調整座位以對齊把手。模型的前後行程、座椅刻度、真實握把弧線與轉軸**未查證**。
+- **負重與接觸假設**：雙手合計 45 kg 等效水平阻力、每臂一半，掛片槓桿比 1:1；真機起始阻力、力矩曲線與配重實感未換算。胸墊只提供法向壓力，座墊補足合力；實際墊面壓力及摩擦**未查證**。
+
+### T 槓划船
+
+- **查得的構造**：[Rogue Indy T-Bar Row 原廠頁](https://www.roguefitness.com/rogue-indy-t-bar-row-kit)列出踏台約 61.7×91.4 cm、前後 4° 坡度，並要求地雷管轉軸固定於地面或牆／架。
+- **軌跡假設**：預設轉軸在足後 1.45 m、高 8 cm；握把中心沿半徑 1.61 m 圓弧。高於 1.75 m 的身材每增加 1 m，模型把站位相對轉軸前移 10 cm 以保持握點可及；轉軸座標、握點位置及實機調整範圍**未查證**。模型踏台為平面，未重現原廠 4° 坡度。
+- **負重與接觸假設**：示範掛片 45 kg，以 1.05 倍換為手部等效垂直阻力 47.25 kg，站姿重心求解使用相同阻力。槓本身質量、掛片質心、轉軸摩擦、實際槓桿比與動態慣量**未查證**。
