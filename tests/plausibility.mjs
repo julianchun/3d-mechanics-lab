@@ -10,9 +10,12 @@ const RANKS = {
   'goblet-squat': { first: ['vasti'] },
   'smith-squat': { top2: ['vasti'] }, 'leg-press': { top2: ['vasti'] }, 'single-leg-press': { top2: ['vasti'] },
   'hack-squat': { first: ['vasti'] },
+  'belt-squat': { first: ['vasti'] }, 'pendulum-squat': { first: ['vasti'] },
+  'horizontal-leg-press': { top2: ['vasti'] },
   deadlift: { top3: ['erec', 'hams', 'gmax'] }, 'deficit-dl': { top3: ['erec', 'hams', 'gmax'] },
   'block-pull': { top3: ['erec', 'hams', 'gmax'] }, sumo: { top3: ['erec', 'hams', 'gmax'] },
   'hip-thrust': { top2: ['gmax'] }, 'glute-bridge': { top2: ['gmax'] },
+  'hip-thrust-machine': { top2: ['gmax'] },
   'back-extension': { top3: ['erec', 'hams', 'gmax'] },
   bench: { first: ['pecs'] }, 'incline-bench': { first: ['pecs', 'adelt'], allTop3: ['pecs', 'adelt'] }, 'cg-bench': { top3: ['trilat'] },
   'floor-press': { first: ['pecs'] }, 'db-bench': { first: ['pecs'] }, 'db-bench-incline': { first: ['pecs', 'adelt'], allTop3: ['pecs', 'adelt'] }, 'chest-press': { top3: ['pecs'] }, ohp: { top2: ['adelt'] },
@@ -29,6 +32,8 @@ const RANKS = {
   pulldown: { first: ['lat'], notTop4: ['pecs'] }, 'pulldown-sup': { first: ['lat'], notTop4: ['pecs'] },
   row: { within: { lat: 4, midtrap: 4 } }, 'row-sup': { within: { lat: 4, midtrap: 4 } },
   'cable-row': { within: { lat: 4, midtrap: 4 } }, 'cable-row-wide': { within: { lat: 4, midtrap: 4 } },
+  'chest-supported-row-machine': { within: { lat: 4, midtrap: 4 } },
+  't-bar-row': { within: { lat: 4, midtrap: 4 } },
   curl: { first: ['bic', 'brach'] }, 'reverse-curl': { first: ['bic', 'brach'] },
   'lat-raise': { first: ['mdelt', 'supsp'] },
   'db-curl': { first: ['bic'] }, 'hammer-curl': { first: ['brach', 'bic'] },
@@ -52,6 +57,13 @@ const RANKS = {
 
 // 規則照常執行；每項已知失敗都要保留目前結果、原因和預計修正方向。
 const KNOWN_ISSUES = [
+  ...[
+    ['belt-squat', 'activation:ta', '脛前肌預設峰值約 1.15', '骨盆負重與現有深蹲姿勢的足底反力使踝背屈需求偏高；腰帶力線及踏板接觸未經實測'],
+    ['belt-squat', 'rank:first', '脛前肌高於股廣肌', '同一踝部力矩使脛前肌先到模型能力上限；不代表腰帶深蹲實測主訓練脛前肌'],
+    ['chest-supported-row-machine', 'activation:pdelt', '後三角肌預設峰值約 1.23', '固定握把的水平等效反力與肩肌能力未以實機力矩校準'],
+    ['chest-supported-row-machine', 'rank:midtrap:top4', '中斜方肌未進前四名', '水平握把等效力線使肩伸與肘伸分擔偏多，肩胛後收偏少；真機槓桿與握把弧線未查證'],
+  ].map(([id, rule, current, cause]) => ({ id, rule, kind: '新增器械模型限制', current, cause,
+    fix: '取得同機型腰帶或握把反力、接觸位置與三維關節力矩後校核；暫不按排名修改肌肉常數' })),
   ...[
     ['incline-db-curl', 'rank:first', '胸大肌高於肘屈肌', '後傾椅背與兩手自由承重使肩部穩定分配偏高；現有肌肉模型未經上斜彎舉三維力矩校準'],
     ['cable-pull-through', 'rank:top3', '髖伸肌未進前三名', '握點隨肩移動後髖伸需求增加，但肩部承受約 172 N 繩索力且站姿軀幹重力較大；肌肉分配尚無同條件量測'],

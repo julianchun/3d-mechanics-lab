@@ -45,6 +45,9 @@ const REFS = {
   hs_glutedrive: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Glute Drive', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive', tag: '原廠規格' },
   hs_beltsquat: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Belt Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat', tag: '原廠規格' },
   hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat', tag: '原廠規格' },
+  lf_seatedpress: { authors: 'Life Fitness', year: null, title: 'Insignia Series Seated Leg Press', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press', tag: '原廠規格' },
+  lf_row: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Iso-Lateral Row', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row', tag: '原廠規格' },
+  rogue_indytbar: { authors: 'Rogue Fitness', year: null, title: 'Rogue Indy T-Bar Row', venue: '原廠產品頁', url: 'https://www.roguefitness.com/rogue-indy-t-bar-row-kit', tag: '原廠規格' },
   lifefitness_crossover: { authors: 'Life Fitness', year: null, title: 'Adjustable Cable Crossover（LCM-CC）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/en-eu/catalog/strength-training/cable-machines-functional-trainers/adjustable-cable-crossover', tag: '原廠規格' },
   rep_hex: { authors: 'REP Fitness', year: null, title: 'Hex Dumbbells（KG）', venue: '原廠產品規格頁', url: 'https://repfitness.com/products/hex-dumbbells-kg', tag: '原廠規格' },
   lifefitness_pulldown: { authors: 'Hammer Strength / Life Fitness', year: null, title: 'Select Lat Pulldown（HS-PD，1:1 滑輪下拉機規格）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-select-lat-pulldown', tag: '原廠規格' },
@@ -412,6 +415,27 @@ export const SOURCES = {
     ], refs: ['hs_pendulum', 'escamilla2001_var'],
     trendNote: 'Pendulum-X 的複合連桿可能不等同單一圓弧；目前沒有同機力矩驗證。',
   },
+  'horizontal-leg-press': {
+    assumptions: [
+      '坐姿背墊承重，兩腿推水平移動踏板；踏板對每隻腳的反作用力取 90 kg 等效總阻力的一半。',
+      'Life Fitness 坐姿腿推原廠頁列有 201×114×164 cm 外廓及 167 kg 標準配重；純水平軌跡、座椅角 25°、力線、滑輪比及示範 90 kg 實感阻力未查證，並非該機型校準。',
+    ], refs: ['lf_seatedpress', 'escamilla2001_var'],
+    trendNote: '腿推研究涉及不同軌道與負重，不能直接驗證此水平等效阻力。',
+  },
+  'chest-supported-row-machine': {
+    assumptions: [
+      '胸口貼靠墊、臀部坐穩；固定握把往前提供阻力，胸墊沿法向只受壓，座位補足合力。',
+      'Hammer Strength 原廠有胸靠板載划船機；模型 35° 胸墊、水平握把力線、45 kg 雙手等效阻力和 1:1 槓桿比均未查證。',
+    ], refs: ['lf_row', 'fenwick2009'],
+    trendNote: '划船文獻不是此固定握把機的同條件量測。',
+  },
+  't-bar-row': {
+    assumptions: [
+      '地雷管轉軸固定在地面，握把中心繞固定半徑 1.61 m 運動；模型將掛片重量換成手部等效垂直力。',
+      'Rogue 原廠證實 T 槓踏台與需固定的地雷管；轉軸前後距離 1.45 m、掛片到握把槓桿比 1.05、預設 45 kg 均未查證。',
+    ], refs: ['rogue_indytbar', 'fenwick2009'],
+    trendNote: '既有槓鈴划船研究不能驗證地雷管轉軸反力。',
+  },
   'machine-press': {
     assumptions: [
       '坐姿背靠椅背，雙手握把沿固定的上推軌跡移動；座墊與靠背承擔身體重量。',
@@ -643,6 +667,7 @@ const LIFT_FALLBACK_ID = {
   uprow: 'uprow',
   hipthrust: 'hip-thrust',
   hipthrustmachine: 'hip-thrust-machine', beltsquat: 'belt-squat', pendulumsquat: 'pendulum-squat',
+  horizontallegpress: 'horizontal-leg-press', chestsupportedrowmachine: 'chest-supported-row-machine', tbarrow: 't-bar-row',
   smith: 'smith-squat',
   legpress: 'leg-press',
   singlelegpress: 'single-leg-press',

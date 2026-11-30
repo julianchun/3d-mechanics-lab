@@ -156,6 +156,7 @@
 | 高腳杯深蹲（`goblet-squat`） | `dom=0.25`、`depth=0.55`、`stance=0.35`、`kneePath=forward`、`heelHeight=0`；符合可量化幾何條件 | G1、G3、S1–S4 | [R06]、[R09]；教練原則（深度／站距） | 部分：姿勢、力矩與膝路徑代理 |
 | 史密斯深蹲（`smith-squat`） | `railAngle=0`、`feetFwd=0.02`、`torso=26`、`depth=0.55`；水平滑軌反力峰值約體重 0.9%；髖／膝／踝均在模型參考內 | G1、G5、M3 | 教練原則；滑軌水平反力為幾何條件 | 能：滑軌反力與關節角；個人 ROM 不能 |
 | 45° 腿推機（`leg-press`） | `footHigh=0.52`、`depth=0.25`、`seat=50`；髖屈峰值 135.3°、踝背屈 38.0°、股廣肌第一 | M1、G5 | 有方向依據：[R30] 比較高低腳位肌電、[R49] 比較站距與腳尖角而未見肌電差異；0.52 中間腳位與深度仍是教練原則。[R42] 僅作踝常模參考 | 部分：關節角及目標肌；器材尺寸為估計 |
+| 坐姿水平腿推機（`horizontal-leg-press`） | `footHigh=0.52`、`depth=0.25`、雙腳合計等效阻力 90 kg；背靠座椅 | M1、G5 | 中間腳位與可控深度為教練原則；[原廠坐姿腿推](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press)未驗證純水平力線 | 部分：髖膝踝角與踏板力；實機傳動未查證 |
 | 哈克深蹲機（`hack-squat`） | `feetFwd=0.1`、`stance=0.4`、`depth=0.55`；符合可量化幾何條件 | M3、G5 | 教練原則／未有出處 | 部分：關節角、軌道反力；無實機校準 |
 | 腰帶深蹲機（`belt-squat`） | `depth=0.55`、`stance=0.3`、腰帶等效阻力 60 kg；負重作用於骨盆下方 | G1、S1、M3 | 足中段站穩及可控深度為教練原則；[原廠掛點規格](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)僅支持器械構造，非此負重力線 | 部分：髖膝踝需求；腰帶方向與掛點槓桿比未查證 |
 | 鐘擺深蹲機（`pendulum-squat`） | `depth=0.55`、`stance=0.4`、等效阻力 70 kg；背肩貼墊、腳掌貼板 | G5、M3 | 教練原則；[原廠機型資料](https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat)不能驗證模型單圓弧與阻力 | 部分：膝伸需求與墊面反力；真機連桿曲線未查證 |
@@ -193,6 +194,8 @@
 | 槓鈴划船（反握）（`row-sup`） | `torso=60`、`grip=1.3`、`supin=sup`、`flare=35`、`pullTo=0.4`；符合可量化幾何條件 | L1–L3、H1 | 有方向依據：[R48] 等長前傾拉舉比較軀幹角與肌電；非動態反握划船，60° 仍是教練原則。[R19] 支持力臂方向 | 部分：軀幹角、槓路、肩肘角 |
 | 坐姿滑輪划船（`cable-row`） | `grip=v`、`leanStart=15`、`leanEnd=-5`、`pullTo=0.4`；終點肩後伸 25.1°，低於約 50° 常模 | L3、G5 | [R46]（肩後伸常模）；拉距為教練原則 | 部分：肩角幾何代理；無個人 ROM |
 | 坐姿滑輪划船（寬握）（`cable-row-wide`） | `grip=wide`、`leanStart=15`、`leanEnd=-5`、`pullTo=0.4`；終點肩後伸 38.4°，低於約 50° 常模 | L3、G5 | [R46]（肩後伸常模）；拉距為教練原則 | 部分：肩角幾何代理；無個人 ROM |
+| 胸靠划船機（`chest-supported-row-machine`） | `elbowOut=20`、雙手合計等效阻力 45 kg；胸口貼墊 | L2、M3、G5 | 教練原則；[原廠胸靠划船機](https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row)證實構造，未提供模型力線 | 部分：胸墊反力、肩肘角；握把軌跡未查證 |
+| T 槓划船（`t-bar-row`） | `torso=60`、`flare=35`、`pullTo=0.4`、掛片 45 kg；握把繞地雷管轉軸 | G1、L1–L3 | 俯身與足中段穩定為教練原則；[Rogue 原廠](https://www.roguefitness.com/rogue-indy-t-bar-row-kit)證實固定地雷管踏台，未驗證握點力臂 | 部分：圓弧握點、肩肘腰背需求；槓桿比未查證 |
 | 俯身啞鈴反向飛鳥（`db-reverse-fly`） | `torso=65`、`elbowBend=20`；符合可量化幾何條件 | L2、G5 | 教練原則／未有出處 | 部分：肩肘角、目標肌分配 |
 | 直立划船（`uprow`） | `grip=1.2`、`height=0.4`、`lean=3`；符合可量化幾何條件 | U2、G5 | 教練原則／未有出處 | 部分：肩角；無肱骨內外旋 |
 | 滑輪下拉（`pulldown`） | `grip=1.7`、`supin=pro`、`lean=15`、`pullTo=0.8`；符合可量化幾何條件 | D1–D2、G5 | 有方向依據：[R27] 以 30° 後仰比較握法，後三角肌電增加、背闊肌無顯著改變；15° 與 1.7 倍握距仍是教練原則 | 部分：肩肘角與負重；無肩胛個人 ROM |
