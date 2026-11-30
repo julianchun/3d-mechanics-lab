@@ -4,7 +4,7 @@ import { shoulderFitVector, shoulderFitScap } from './shoulder-arms.js';
 import { DAS3_SHOULDER } from './das3-shoulder.js';
 import { forearmArm, FOREARM_MUSCLE_SOURCE } from './forearm.js';
 
-export const MODEL_VERSION = '0.15.0';
+export const MODEL_VERSION = '0.16.0';
 export { solveContacts } from './contacts.js';
 // DAS3 實驗組若增加超載或既有問題，預設維持原組；建置時可設 VITE_SHOULDER_PARAMETER_SET=das3。
 export const SHOULDER_PARAMETER_SET = (typeof process !== 'undefined' && process.env.SHOULDER_PARAMETER_SET === 'das3') ||
@@ -240,6 +240,9 @@ export const MACHINES = {
   reversedeck: { seatY: 0.55, handleR: 0.52, pivotX: 0.18, pivotZ: 0.02, pivotY: 1.76, camArm: 0.22, loadKg: 40, chestZ: 0.13 }, // 假設：反向蝴蝶機尺寸與 1:1 配重
   backext: { hipY: 0.92, thighPadZ: -0.16, ankleZ: -0.50, loadKg: 10, padMu: 0.5 }, // 假設：45° 羅馬椅及胸前槓片
   hacksquat: { railDeg: 45, railHalfSpan: 0.49, railHeight: 1.85, plateDeg: 12, loadKg: 80 }, // 假設：滑台與掛片總有效質量
+  hipthrustmachine: { loadKg: 90 }, // 假設：腰帶等效向下負重；背墊尺寸沿用臀推姿勢
+  beltsquat: { loadKg: 60, leverRatio: 1 }, // 假設：選定掛點的等效阻力比 1:1
+  pendulumsquat: { loadKg: 70, pivotY: 2.15, pivotZ: 0.30, radius: 1.50, leverRatio: 1 }, // 假設：轉軸與擺臂未有原廠座標
   machinepress: { seatY: 0.55, pivotY: 1.83, pivotZ: -0.16, loadKg: 40 }, // 假設：肩推機握把與轉軸
   calfraise: { stepY: 0.13, standingKg: 60, seatedKg: 45, padY: 0.64 }, // 假設：前腳掌台階與肩／膝墊配重
   hipabd: { seatY: 0.55, camArm: 0.22, padArm: 0.35, loadKg: 35 }, // 假設：髖外展／內收機槓桿
@@ -1023,6 +1026,38 @@ export const LIFTS = {
     standardNote: '雙手於胸前垂直捧住一顆啞鈴上端、手肘自然下垂靠胸前；前側配重讓軀幹較背蹲直立、膝伸參與比例提高。',
   },
 };
+// 新增器械沿用相同人體節段與肌肉分配；只有負重作用點及器械軌跡不同。
+Object.assign(LIFTS, {
+  hipthrustmachine: {
+    ...LIFTS.hipthrust, name: '臀推機', pose: hipThrustMachinePose,
+    params: [
+      ...LIFTS.hipthrust.params.filter((p) => p.key !== 'surface'),
+      { key: 'load', label: '腰帶等效阻力', left: '30 kg', right: '180 kg', min: 30, max: 180, step: 5, def: MACHINES.hipthrustmachine.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
+    ],
+    standardNote: '上背貼靠墊、腰帶固定骨盆，頂點小腿近垂直；腳掌踩穩，伸髖時不把下背過伸。',
+  },
+  beltsquat: {
+    name: '腰帶深蹲機', topLabel: '站起', bottomLabel: '最低點',
+    ground: true, dofs: ['hipExt', 'hipAbd', 'kneeExt', 'ankPF', 'trunkExt'],
+    pose: beltSquatPose, loads: beltSquatLoads, moving: ['hipExt', 'kneeExt'],
+    params: [
+      ...LIFTS.squat.params.filter((p) => ['stance', 'depth', 'kneePath', 'heelHeight', 'ankleDfCap', 'kneesOut', 'brace', 'prefGH'].includes(p.key)),
+      { key: 'load', label: '腰帶等效阻力', left: '28 kg', right: '140 kg', min: 28, max: 140, step: 2, def: MACHINES.beltsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
+    ],
+    standardNote: '腰帶連在骨盆下方，站在踏板上讓腳掌穩定；下蹲時膝蓋朝可控制的方向，站起不借扶手拉身體。',
+  },
+  pendulumsquat: {
+    name: '鐘擺深蹲機', topLabel: '站起', bottomLabel: '最低點',
+    ground: true, dofs: ['hipExt', 'hipAbd', 'kneeExt', 'ankPF', 'trunkExt'],
+    pose: pendulumSquatPose, loads: pendulumSquatLoads, reactions: hackSquatReactions,
+    moving: ['hipExt', 'kneeExt'],
+    params: [
+      ...LIFTS.hacksquat.params.filter((p) => ['stance', 'depth', 'push', 'prefGH'].includes(p.key)),
+      { key: 'load', label: '等效擺臂阻力', left: '30 kg', right: '140 kg', min: 30, max: 140, step: 5, def: MACHINES.pendulumsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
+    ],
+    standardNote: '背與肩貼穩靠墊、腳掌踩住踏板；沿擺臂弧線下蹲至能穩定控制的深度，再平穩站起。',
+  },
+});
 // 單腿機台沿用雙腿器械與肌肉參數；側別只決定負重份額與畫面上的休息腿。
 for (const [name, base, pose, label] of [
   ['singlelegext', 'legext', singleLegExtPose, '單腿腿伸機'],
@@ -2355,6 +2390,78 @@ function hipThrustPose(P, e) {
 function barOnPelvisLoads(pose, P, W, out) {
   // region 'pelvis'：骨盆承受，不計入髖（腿側）也不計入下背（上半身側）的力矩
   out.push({ p: [BODY.hipHalf * 0.5, pose.barPt[1], pose.barPt[2]], F: [0, -(pose.barW * W) / 2, 0], region: 'pelvis' });
+}
+
+function hipThrustMachinePose(P, e) {
+  const pose = hipThrustPose({ ...P, surface: 'bench' }, e);
+  pose.barW = P.load / BODY.mass;
+  pose.barStyle = 'none';
+  // 腰帶壓在骨盆前上方；保留上背與雙腳的既有兩接點平衡。
+  pose.boxes.push(box([0, pose.barPt[1] + 0.025, pose.barPt[2]], [0.42, 0.055, 0.20], 0, 'frame'));
+  pose.boxes.push(box([0, 0.025, 0.20], [0.84, 0.05, 0.72], 0, 'frame'));
+  return pose;
+}
+
+function beltSquatPose(P, e) {
+  const pose = squatPose({ ...P, barPos: 'high', dom: 0.25 }, e);
+  const S = pose.R.shoulder;
+  restHands(pose, S, [0.34, pose.R.hip[1] + 0.20, pose.R.hip[2] + 0.05]);
+  pose.barW = P.load * MACHINES.beltsquat.leverRatio / BODY.mass;
+  pose.barPt = add(pose.R.hip, [0, -0.12, 0.02]);
+  pose.barStyle = 'none'; pose.barOnBack = false;
+  pose.boxes = [
+    box([0, 0.035, 0.02], [0.88, 0.07, 0.9], 0, 'frame'),
+    box([0, pose.barPt[1] + 0.02, pose.barPt[2]], [0.40, 0.06, 0.18], 0, 'frame'),
+    ...[-1, 1].map((sx) => box([sx * 0.37, 0.55, -0.22], [0.045, 1.1, 0.045], 0, 'glass')),
+  ];
+  return pose;
+}
+
+function beltSquatLoads(pose, P, W, out) {
+  out.push({ p: pose.barPt, F: [0, -pose.barW * W / 2, 0], region: 'pelvis', ext: true });
+}
+
+function pendulumSquatPose(P, e) {
+  const M = MACHINES.pendulumsquat;
+  const pivot = [0, M.pivotY, M.pivotZ];
+  const ankle = [lerp(0.13, 0.30, P.stance), BODY.ankleH + 0.10, 0.35];
+  const kf = rad(lerp(8, lerp(78, 120, P.depth), e));
+  const reach = Math.sqrt(BODY.Lt ** 2 + BODY.Ls ** 2 + 2 * BODY.Lt * BODY.Ls * Math.cos(kf));
+  const hipAt = (theta) => [BODY.hipHalf, pivot[1] - M.radius * Math.cos(theta), pivot[2] - M.radius * Math.sin(theta)];
+  const theta = bisect((v) => len(sub(hipAt(v), ankle)) - reach, 0.03, 0.85);
+  const hip = hipAt(theta), u = norm([0, 0.72, -0.69]);
+  const pose = { R: {}, warn: [], ok: true };
+  Object.assign(pose, trunkFrame([0, hip[1], hip[2]], u)); pose.phi = Math.atan2(u[2], u[1]);
+  const leg = legChain(pose, ankle, [0, 0, 1], hip);
+  if (!leg) { pose.ok = false; pose.conflict = '腳位使膝關節無法到達鐘擺軌跡'; }
+  pose.R.knee = ik2(hip, ankle, BODY.Lt, BODY.Ls, [0, 1, 0.6]).mid;
+  pose.R.heel = add(ankle, [0, -BODY.ankleH, -0.06]);
+  pose.R.toe = add(ankle, [0, -BODY.ankleH, 0.19]);
+  pose.toeDir = [0, 0, 1]; pose.footUp = [0, 1, 0];
+  pose.girdle = { ret: rad(8), elev: 0 };
+  const S = toWorld(pose, shoulderLocal(pose.girdle));
+  restHands(pose, S, add(S, [0.16, -0.12, -0.13]));
+  pose.bar = [0, S[1], S[2]]; pose.barStyle = 'none'; pose.barW = P.load * M.leverRatio / BODY.mass;
+  pose.contact = { p: add(S, [0, 0, -0.09]), n: pose.f, bilateral: true, rail: true };
+  pose.armJoints = ['hip', 'knee', 'ankle'];
+  pose.boxes = [
+    boxAlong(add(pose.Pc, mul(u, 0.28)), u, [0.50, 0.68, 0.10]),
+    boxAlong(add(S, [0, 0, -0.13]), u, [0.48, 0.12, 0.16]),
+    box([0, 0.05, 0.35], [0.82, 0.10, 0.66], 0, 'frame'),
+    ...[-1, 1].flatMap((sx) => [
+      box([sx * 0.47, pivot[1] / 2, pivot[2]], [0.06, pivot[1], 0.06], 0, 'glass'),
+      boxAlong(lerpV([sx * 0.38, pivot[1], pivot[2]], [sx * 0.38, hip[1], hip[2]], 0.5),
+        norm(sub(hip, pivot)), [0.045, M.radius, 0.045], 'frame'),
+    ]),
+  ];
+  return pose;
+}
+
+function pendulumSquatLoads(pose, P, W, out) {
+  const M = MACHINES.pendulumsquat;
+  const tangent = norm([0, Math.sin(Math.atan2(M.pivotZ - pose.R.hip[2], M.pivotY - pose.R.hip[1])),
+    -Math.cos(Math.atan2(M.pivotZ - pose.R.hip[2], M.pivotY - pose.R.hip[1]))]);
+  out.push({ p: pose.R.shoulder, F: mul(tangent, -P.load * M.leverRatio * G / 2), region: 'trunk', ext: true });
 }
 
 // 兩個接觸點：上背（椅墊，有摩擦）＋腳底（壓力中心由「用力點」決定）

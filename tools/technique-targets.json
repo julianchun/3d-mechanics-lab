@@ -28,8 +28,8 @@
     "rdl": { "source": "docs/research/technique-principles.md", "targets": [{"name": "膕繩肌", "ids": ["hams"]}, {"name": "臀大肌", "ids": ["gmax"]}], "synergists": [{"name": "內收大肌", "ids": ["addmag"]}], "stabilizers": [{"name": "腰背伸肌", "ids": ["erec"]}, {"name": "背闊肌", "ids": ["lat"]}], "targetOrder": ["膕繩肌", "臀大肌"] }
   },
   "entries": {
-    "squat-high": "squat", "squat-low": "squat", "front-squat": "squat", "goblet-squat": "squat", "smith-squat": "squat", "leg-press": "squat", "single-leg-press": "squat", "hack-squat": "squat", "deadlift": "deadlift",
-    "deficit-dl": "deadlift", "block-pull": "deadlift", "sumo": "sumo", "rdl": "rdl", "good-morning": "hinge", "hip-thrust": "hinge", "back-extension": "backext", "glute-bridge": "hinge",
+    "squat-high": "squat", "squat-low": "squat", "front-squat": "squat", "goblet-squat": "squat", "smith-squat": "squat", "leg-press": "squat", "single-leg-press": "squat", "hack-squat": "squat", "belt-squat": "squat", "pendulum-squat": "squat", "deadlift": "deadlift",
+    "deficit-dl": "deadlift", "block-pull": "deadlift", "sumo": "sumo", "rdl": "rdl", "good-morning": "hinge", "hip-thrust": "hinge", "hip-thrust-machine": "hinge", "back-extension": "backext", "glute-bridge": "hinge",
     "bench": "chest", "incline-bench": "chest", "cg-bench": "closepress", "floor-press": "chest", "db-bench": "chest", "db-bench-incline": "chest", "pushup": "chest", "pushup-feet": "chest",
     "pushup-hands": "chest", "chest-press": "chest", "pec-deck": "chest", "reverse-deck": "rearfly", "machine-press": "shoulderpress", "cable-fly-high": "chest", "cable-fly-mid": "chest", "cable-fly-low": "chest",
     "ohp": "shoulderpress", "db-press": "shoulderpress", "dips": "dips", "dips-upright": "dips", "row": "row", "row-sup": "row", "cable-row": "row", "cable-row-wide": "row",

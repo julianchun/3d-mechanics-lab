@@ -157,6 +157,8 @@
 | 史密斯深蹲（`smith-squat`） | `railAngle=0`、`feetFwd=0.02`、`torso=26`、`depth=0.55`；水平滑軌反力峰值約體重 0.9%；髖／膝／踝均在模型參考內 | G1、G5、M3 | 教練原則；滑軌水平反力為幾何條件 | 能：滑軌反力與關節角；個人 ROM 不能 |
 | 45° 腿推機（`leg-press`） | `footHigh=0.52`、`depth=0.25`、`seat=50`；髖屈峰值 135.3°、踝背屈 38.0°、股廣肌第一 | M1、G5 | 有方向依據：[R30] 比較高低腳位肌電、[R49] 比較站距與腳尖角而未見肌電差異；0.52 中間腳位與深度仍是教練原則。[R42] 僅作踝常模參考 | 部分：關節角及目標肌；器材尺寸為估計 |
 | 哈克深蹲機（`hack-squat`） | `feetFwd=0.1`、`stance=0.4`、`depth=0.55`；符合可量化幾何條件 | M3、G5 | 教練原則／未有出處 | 部分：關節角、軌道反力；無實機校準 |
+| 腰帶深蹲機（`belt-squat`） | `depth=0.55`、`stance=0.3`、腰帶等效阻力 60 kg；負重作用於骨盆下方 | G1、S1、M3 | 足中段站穩及可控深度為教練原則；[原廠掛點規格](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)僅支持器械構造，非此負重力線 | 部分：髖膝踝需求；腰帶方向與掛點槓桿比未查證 |
+| 鐘擺深蹲機（`pendulum-squat`） | `depth=0.55`、`stance=0.4`、等效阻力 70 kg；背肩貼墊、腳掌貼板 | G5、M3 | 教練原則；[原廠機型資料](https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat)不能驗證模型單圓弧與阻力 | 部分：膝伸需求與墊面反力；真機連桿曲線未查證 |
 | 硬舉（傳統）（`deadlift`） | `style=conv`、`start=0`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
 | 赤字硬舉（`deficit-dl`） | `style=conv`、`start=-5`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
 | 墊高硬舉（`block-pull`） | `style=conv`、`start=10`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
@@ -164,6 +166,7 @@
 | 羅馬尼亞硬舉（`rdl`） | `kneeBend=18`、`depth=0.55`、`barDist=0`；符合可量化幾何條件 | H1、H2、G1 | 有方向依據：[R47] 比較 RDL 與傳統硬舉的膝角及股外側肌活動；屈膝 18° 與深度仍是教練原則。[R07] 支持力臂方向 | 部分：姿勢、力矩與壓力中心 |
 | 早安體前屈（`good-morning`） | `depth=0.6`、`kneeBend=15`；符合可量化幾何條件 | H1、G2、G5 | 教練原則／未有出處 | 部分：髖角與軀幹角；無腰椎分段 |
 | 臀推（`hip-thrust`） | `surface=bench`、`kneeTop=90`、`depth=0.6`、`lockout=0`；頂點小腿傾約 2.9°、膝屈峰值 108.8°、臀大肌第一 | H1、G5 | 教練原則（頂點小腿垂直）；[R41]（膝常模） | 部分：小腿角、關節角與肌群分配 |
+| 臀推機（`hip-thrust-machine`） | `kneeTop=90`、`depth=0.6`、`lockout=0`、腰帶等效阻力 90 kg；上背貼墊 | H1、G5 | 頂點小腿近垂直為教練原則；[原廠](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive)證實腰帶與背墊，未給力線 | 部分：髖伸與雙接點反力；機臂槓桿比未查證 |
 | 45° 背伸展（`back-extension`） | `padHeight=0`、`round=0`；符合可量化幾何條件 | H1、G2、G5 | 教練原則／未有出處 | 部分：髖角與軀幹角；無腰椎分段 |
 | 槓鈴臀橋（`glute-bridge`） | `surface=floor`、`kneeTop=130`、`depth=0.6`、`lockout=0`；頂點小腿偏前、膝屈高於群體常模；維持臀大肌第一，需複查 | H1、G5 | 教練原則（頂點小腿垂直）；[R41]（膝常模） | 部分：小腿角、關節角與肌群分配 |
 | 臥推（平板）（`bench`） | `incline=0`、`grip=1.6`、`flareMode=vertical`、`arch=10`、`touch=0.6`、`scap=0.8`；手動備用 `flare=52` | P1–P4、G6、G4 | 教練確認（2026-11-28）；[R11] 支持握距／肩胛影響模型肩負荷；[R50] 以乳頭附近觸點為研究操作條件，未比較觸點。1.6、10°、0.6 皆非研究最佳值 | 部分：肩肘路徑與胸骨抬高代理；無實測胸廓、手腕角 |

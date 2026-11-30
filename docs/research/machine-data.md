@@ -250,3 +250,9 @@
 四項單腿版沿用本頁雙側機型的座椅、轉軸、滾輪、45° 軌道、凸輪和摩擦設定；沒有另外指定或查證單腿專用機型。右腿為計算工作側，左腿在畫面靜止且不接觸負重。腿伸與腿彎舉的示範配重分別是雙腿版的 1/2：以 75 kg 身材為例，腿伸由 90 kg 改為工作腿 45 kg，腿彎舉由 33.75 kg 改為 16.875 kg。這些配重仍是教學假設。
 
 腿推沿用 [Titanium Strength GS-45LP 原廠資料](https://www.titaniumstrength.co.uk/productpdf/download/file/id/1402/name/45-Degree_Leg_Press.pdf/)中的 45° 軌道與 50 kg 空滑台。75 kg 身材雙腿版示範掛片 135 kg、總重 185 kg；單腿版保留 50 kg 滑台、掛片改 42.5 kg、總重 92.5 kg，因此工作腿承擔的力等於雙腿版每腿。掛片值、對側腳擺在座椅旁地面的空間與可行性未經此機型查證，屬教練示範假設；實機應先確認該側有安全落腳空間，且不碰移動滑台。
+
+## T50 新增雙側器械
+
+- **臀推機**：[Hammer Strength Plate Loaded Glute Drive 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive)列出雙圈腰帶、半圓背墊、止滑腳平台及整機 173×149×102 cm。模型沿用臀推背墊與腳底兩接點、μ=0.5；預設腰帶等效負重 90 kg。腰帶力線、背墊接觸高度、機臂轉軸與槓桿比均**未查證**。
+- **腰帶深蹲機**：[Hammer Strength Plate Loaded Belt Squat 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)列出四掛點起始阻力 28、30、32、34 kg，外廓 198×160×132 cm，並說明可讓使用者選擇自由路徑。模型以骨盆下方 12 cm 的垂直等效拉力、60 kg 總阻力和 1:1 槓桿比示範；各掛點的實際力臂、腰帶位置與用戶姿勢均**未查證**。扶手只作視覺支架，不提供人體反力。
+- **鐘擺深蹲機**：[Hammer Strength Pendulum-X 原廠頁](https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat)列出整機 246×114×206 cm；[原廠圖文](https://www.lifefitness.com/Kentico13CoreBase/media/LFMedia/LF-PDFs/Global/2025/HSPL%20Movement/HS-DYK_Pendulum-X_05152025_V7.pdf)描述可調足板與上端阻力較高的阻力型態。模型用單一半徑 1.50 m 圓弧、轉軸高度 2.15 m／前後座標 0.30 m、等效阻力 70 kg、1:1 槓桿比；真機連桿路徑、轉軸座標、半徑、掛片槓桿比、上端／底端阻力曲線均**未查證**。背肩墊與足板反力沿用哈克深蹲的平衡近似。

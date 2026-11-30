@@ -29,6 +29,8 @@ export const CATALOG = [
   { id: 'leg-press', name: '45° 腿推機', cat: 'squat', equip: 'machine', lift: 'legpress', set: {}, alias: ['leg press'] },
   { id: 'single-leg-press', name: '單腿 45° 腿推機', cat: 'squat', equip: 'machine', lift: 'singlelegpress', set: {}, alias: ['single leg press', '單腳腿推'] },
   { id: 'hack-squat', name: '哈克深蹲機', cat: 'squat', equip: 'machine', lift: 'hacksquat', set: {}, alias: ['hack squat'] },
+  { id: 'belt-squat', name: '腰帶深蹲機', cat: 'squat', equip: 'machine', lift: 'beltsquat', set: {}, alias: ['belt squat', '腰帶蹲'] },
+  { id: 'pendulum-squat', name: '鐘擺深蹲機', cat: 'squat', equip: 'machine', lift: 'pendulumsquat', set: {}, alias: ['pendulum squat', '鐘擺蹲'] },
   // 髖鉸鏈
   { id: 'deadlift', name: '硬舉（傳統）', cat: 'hinge', equip: 'barbell', lift: 'deadlift', set: { style: 'conv', start: 0 }, alias: ['deadlift', 'dl'] },
   { id: 'deficit-dl', name: '赤字硬舉', cat: 'hinge', equip: 'barbell', lift: 'deadlift', set: { style: 'conv', start: -5 }, alias: ['deficit deadlift'] },
@@ -37,6 +39,7 @@ export const CATALOG = [
   { id: 'rdl', name: '羅馬尼亞硬舉', cat: 'hinge', equip: 'barbell', lift: 'rdl', set: {}, alias: ['rdl', 'romanian'] },
   { id: 'good-morning', name: '早安體前屈', cat: 'hinge', equip: 'barbell', lift: 'goodmorning', set: { barPos: 'high' }, alias: ['good morning', 'gm'] },
   { id: 'hip-thrust', name: '臀推', cat: 'hinge', equip: 'barbell', lift: 'hipthrust', set: { surface: 'bench', kneeTop: 90 }, alias: ['hip thrust', '臀部'] },
+  { id: 'hip-thrust-machine', name: '臀推機', cat: 'hinge', equip: 'machine', lift: 'hipthrustmachine', set: {}, alias: ['glute drive', 'hip thrust machine', '器械臀推'] },
   { id: 'back-extension', name: '45° 背伸展', cat: 'hinge', equip: 'machine', lift: 'backext', set: {}, alias: ['back extension', '羅馬椅'] },
   { id: 'glute-bridge', name: '槓鈴臀橋', cat: 'hinge', equip: 'barbell', lift: 'hipthrust', set: { surface: 'floor', kneeTop: 130 }, alias: ['glute bridge', '臀橋'] },
   // 水平推

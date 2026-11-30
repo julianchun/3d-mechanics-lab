@@ -42,6 +42,9 @@ const REFS = {
   lifefitness_smith: { authors: 'Hammer Strength / Life Fitness', year: null, title: 'Smith Machine（7° 傾斜滑軌規格）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/benches/smith-machine', tag: '原廠規格' },
   lifefitness_smith_vertical: { authors: 'Hammer Strength / Life Fitness', year: null, title: 'Plate Loaded Vertical Smith Machine（HSSMV）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/de-de/produkte/strength-training/stationen-mit-gewichtsscheiben/plate-loaded-vertical-smith-machine', tag: '原廠規格' },
   titanium_legpress: { authors: 'Titanium Strength', year: null, title: 'Genesis 45-Degree Leg Press（GS-45LP）', venue: '原廠產品規格 PDF', url: 'https://www.titaniumstrength.co.uk/productpdf/download/file/id/1402/name/45-Degree_Leg_Press.pdf/', tag: '原廠規格' },
+  hs_glutedrive: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Glute Drive', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive', tag: '原廠規格' },
+  hs_beltsquat: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Belt Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat', tag: '原廠規格' },
+  hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/fr-fr/catalog/strength-training/machines-a-charges-libres/pendulum-x-squat', tag: '原廠規格' },
   lifefitness_crossover: { authors: 'Life Fitness', year: null, title: 'Adjustable Cable Crossover（LCM-CC）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/en-eu/catalog/strength-training/cable-machines-functional-trainers/adjustable-cable-crossover', tag: '原廠規格' },
   rep_hex: { authors: 'REP Fitness', year: null, title: 'Hex Dumbbells（KG）', venue: '原廠產品規格頁', url: 'https://repfitness.com/products/hex-dumbbells-kg', tag: '原廠規格' },
   lifefitness_pulldown: { authors: 'Hammer Strength / Life Fitness', year: null, title: 'Select Lat Pulldown（HS-PD，1:1 滑輪下拉機規格）', venue: '原廠產品規格頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/hammer-strength-select-lat-pulldown', tag: '原廠規格' },
@@ -388,6 +391,27 @@ export const SOURCES = {
     refs: ['escamilla1998'],
     trendNote: 'Escamilla 1998 提供深蹲與腿推比較，並非本哈克深蹲機的直接量測。',
   },
+  'hip-thrust-machine': {
+    assumptions: [
+      '腰帶等效阻力 90 kg 垂直作用在骨盆；上背與腳底沿用臀推兩接點反力及椅墊摩擦 μ = 0.5。',
+      'Hammer Strength 原廠證實雙圈腰帶與半圓背墊；背墊接觸座標、腰帶力線及實際槓桿比未查證。',
+    ], refs: ['hs_glutedrive', 'contreras2015'],
+    trendNote: '臀推研究並非此腰帶機的同條件量測。',
+  },
+  'belt-squat': {
+    assumptions: [
+      '腰帶阻力作用在骨盆下方 12 cm，雙腳站立的反力由完整重力與腰帶負重求得；手只輕扶支架，不計入拉力。',
+      'Hammer Strength 原廠提供四掛點起始阻力 28–34 kg；預設總等效阻力 60 kg、掛點槓桿比 1:1 及腰帶力線未查證。',
+    ], refs: ['hs_beltsquat', 'escamilla2001_var'],
+    trendNote: '深蹲文獻只能作方向參考，非本腰帶機力矩驗證。',
+  },
+  'pendulum-squat': {
+    assumptions: [
+      '骨盆沿半徑 1.50 m 的圓弧移動；背與肩靠墊及足板的兩接點平衡沿用哈克機求解。',
+      'Hammer Strength 原廠確認鐘擺機、可調足板與 246×114×206 cm 整機外廓；轉軸座標、擺臂半徑、掛片槓桿比及阻力曲線未查證，預設等效阻力 70 kg。',
+    ], refs: ['hs_pendulum', 'escamilla2001_var'],
+    trendNote: 'Pendulum-X 的複合連桿可能不等同單一圓弧；目前沒有同機力矩驗證。',
+  },
   'machine-press': {
     assumptions: [
       '坐姿背靠椅背，雙手握把沿固定的上推軌跡移動；座墊與靠背承擔身體重量。',
@@ -618,6 +642,7 @@ const LIFT_FALLBACK_ID = {
   shrug: 'shrug',
   uprow: 'uprow',
   hipthrust: 'hip-thrust',
+  hipthrustmachine: 'hip-thrust-machine', beltsquat: 'belt-squat', pendulumsquat: 'pendulum-squat',
   smith: 'smith-squat',
   legpress: 'leg-press',
   singlelegpress: 'single-leg-press',
