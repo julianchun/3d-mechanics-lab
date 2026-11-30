@@ -4200,6 +4200,14 @@ export function validate(lift, P) {
   for (let i = 0; i <= 12; i++) {
     const p = solvePose(lift, P, i / 12);
     if (!p.ok) return p.conflict || '姿勢不成立';
+    if (LIFTS[lift].unilateral) {
+      const L = p.L;
+      if (!L || !['hip', 'knee', 'ankle', 'heel', 'toe'].every((key) =>
+        Array.isArray(L[key]) && L[key].length === 3 && L[key].every(Number.isFinite)) ||
+        Math.abs(len(sub(L.knee, L.hip)) - BODY.Lt) > 0.03 ||
+        Math.abs(len(sub(L.ankle, L.knee)) - BODY.Ls) > 0.03)
+        return '對側腿姿勢無法成立，請調整器械或身體位置';
+    }
   }
   return null;
 }

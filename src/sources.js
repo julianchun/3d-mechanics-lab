@@ -598,7 +598,9 @@ for (const [id, base, note] of [
   ['single-leg-curl-prone', 'lying-leg-curl', '右腿為工作腿；預設配重取雙腿版總配重的一半，全部由工作腿承擔。對側腿離開滾輪。'],
   ['single-leg-press', 'leg-press', '右腿為工作腿；示範總阻力取雙腿版一半，包含同款 50 kg 空滑台與較少掛片。對側腳放在座椅旁地面，不碰滑台；擺位屬教練原則／未有同機型出處。'],
 ]) {
-  SOURCES[id] = { ...SOURCES[base], assumptions: [note, ...SOURCES[base].assumptions],
+  SOURCES[id] = { ...SOURCES[base], assumptions: [note,
+    '器械尺寸、凸輪與力線沿用對應雙腿版；尚無單腿版的機台阻力曲線或同條件量測。',
+    ...SOURCES[base].assumptions.filter((item) => !/示範配重|示範掛片/.test(item))],
     trendNote: '單腿版目前僅作與雙腿每肢的模型等價檢查，沒有同條件單側實測驗證。' };
 }
 
