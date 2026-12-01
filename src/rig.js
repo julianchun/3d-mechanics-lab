@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { add, sub, mul, norm, cross, dot, len, MUSCLES, BODY, DEFAULT_BODY, girdleForBody, girdleMatrix, MODEL_VERSION } from './biomech.js';
+import { add, sub, mul, norm, cross, dot, len, MUSCLES, BODY, DEFAULT_BODY, girdleForBody, girdleMatrix, MODEL_VERSION, splitRearForceLineLength } from './biomech.js';
 
 const T = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const mirror = (p) => [-p[0], p[1], p[2]];
@@ -465,8 +465,7 @@ export class Rig {
     this.forceLineRear.visible = !!fl && !!pose.forceLineRear;
     if (this.forceLineRear.visible) {
       const { p, d } = pose.forceLineRear;
-      const fs = pose.contacts?.frontShareActual ?? 0.7;
-      const rLen = Math.max(0.35, Math.min(1.05, 1.05 * ((1 - fs) / Math.max(0.25, fs))));
+      const rLen = splitRearForceLineLength(pose);
       this.forceLineRear.geometry.setFromPoints([T(p), T(add(p, mul(d, rLen)))]);
     }
   }

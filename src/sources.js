@@ -128,6 +128,7 @@ const REFS = {
   maeo2023triceps: { authors: 'Maeo S et al.', year: 2023, title: 'Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position', venue: 'Eur J Sport Sci, 23(7):1240–1250', url: 'https://pubmed.ncbi.nlm.nih.gov/35819335/', tag: 'PubMed 35819335' },
   kobayashi2026curl: { authors: 'Kobayashi Y et al.', year: 2026, title: 'Exercise-specific preferential hypertrophy of individual elbow flexor muscles after incline versus preacher dumbbell curl training', venue: 'J Sports Sci, 44(23):3288–3301', url: 'https://pubmed.ncbi.nlm.nih.gov/42829982/', tag: 'PubMed 42829982' },
   rep_ab3100: { authors: 'REP Fitness', year: null, title: 'AB-3100 Adjustable Weight Bench', venue: '原廠產品規格頁', url: 'https://hu.repfitness.com/products/ab-3100-adjustable-weight-bench', tag: '原廠規格' },
+  ipf_rules: { authors: 'International Powerlifting Federation (IPF)', year: null, title: 'Technical Rules Book — Bench Specifications (≥ 1.22 m × 29–32 cm × 42–45 cm)', venue: '官方技術規則頁', url: 'https://www.powerlifting.sport/rules/codes/info/technical-rules', tag: '競賽規範' },
   helme2022: { authors: 'Helme M, Emmonds S, Low C', year: 2022, title: 'Is the Rear Foot Elevated Split Squat Unilateral? An Investigation Into the Kinetic and Kinematic Demands', venue: 'J Strength Cond Res, 36(7):1781–1787', url: 'https://pubmed.ncbi.nlm.nih.gov/32796420/', tag: 'PubMed 32796420' },
   arakawa2023: { authors: 'Arakawa H, Mori M, Tanimoto M', year: 2023, title: 'Greater Hip Moments in Rear-Foot-Elevated Split Squats Than in Conventional Back Squats With the Same Relative Intensity of Loads', venue: 'J Strength Cond Res, 37(5):1009–1016', url: 'https://pubmed.ncbi.nlm.nih.gov/36542838/', tag: 'PubMed 36542838' },
   song2023: { authors: 'Song Q, Ma M, Liu H, Wei X, Chen X', year: 2023, title: 'Effects of step lengths on biomechanical characteristics of lower extremity during split squat movement', venue: 'Front Bioeng Biotechnol, 11:1277493', url: 'https://pubmed.ncbi.nlm.nih.gov/38026855/', tag: 'PubMed 38026855' },
@@ -147,10 +148,10 @@ export const SOURCES = {
   'db-bulgarian-split-squat': {
     assumptions: [
       '雙側分腿求解：右腿＝前腿（工作腿），左腿＝後腿；雙手各持同重啞鈴（預設每顆 14 kg，共 28 kg，未查證），軀幹保持左右對稱。',
-      '後腳腳背置於 42 cm 平凳上（對照 IPF 平凳規範 42–45 cm、REP AB-3100 43 cm 與本專案臀推凳高 42 cm；單一機型未逐一校準）；預設站距 0.42× 身高、軀幹前傾 15°、前腳負重比例 70%（示範預設、未查證）。',
+      '後腳腳背置於橫置 42 cm 標準平凳上（墊寬 1.22 m × 深 0.32 m × 高 0.42 m，對應 IPF 競賽平凳規範 ≥ 1.22 m × 29–32 cm × 42–45 cm 與 REP AB-3100 43 cm；單一機型未逐一校準）；預設站距 0.42× 身高、軀幹前傾 15°、前腳負重比例 70%（示範預設、未查證）。',
       '因後腳接觸點高於地面，成對水平力 H 會對重心平衡產生俯仰力矩，模型以外層迭代求姿勢與最佳 H 一致（容差 1e-4 N），摩擦上限 μ = 0.5（估計、未查證）。Helme 2022 實測 5RM 槓鈴版本前腳平均垂直份額約 84.4%，僅作報告與驗證比對，未用來設預設值。',
     ],
-    refs: ['helme2022', 'arakawa2023', 'mausehund2019', 'rep_ab3100'],
+    refs: ['helme2022', 'arakawa2023', 'mausehund2019', 'ipf_rules', 'rep_ab3100'],
   },
   'db-static-lunge': {
     assumptions: [

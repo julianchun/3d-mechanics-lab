@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   LIFTS, JOINT_NAMES, MODEL_VERSION, SHOULDER_PARAMETER_SET, MUSCLES, MUSCLE_BY_ID, MUSCLE_GROUP_IDS, MACHINES, pulleyDivisor,
-  defaultParams, analyze, peakAnalysis, validate, liftMuscles,
+  defaultParams, analyze, peakAnalysis, validate, liftMuscles, splitRearForceLineLength,
 } from './biomech.js';
 import { Rig, heatColor, diffColor, lengthColor, loadBones } from './rig.js';
 import { CATALOG, CATEGORIES, EQUIPMENT, MUSCLE_SHORT, matchEntry } from './catalog.js';
@@ -493,18 +493,20 @@ function paramControl(p) {
       hint ? el('div', { class: 'param-hint' }, hint) : null);
   }
   const input = el('input', { type: 'range', min: p.min, max: p.max, step: p.step, value: v });
-  // 滑桿拖動節流（60 ms 前緣＋後緣）：單次點擊或鍵盤調整立即生效，快速連續拖動不重覆堵塞主執行緒
-  let lastApply = 0, throttleTimer = null;
+  // 滑桿拖動節流（前緣＋後緣）：在 setParam 完成後記錄時間，並依上次計算耗時留出至少等長（且 ≥ 60 ms）的主執行緒空檔
+  let nextAllowedAt = 0, throttleTimer = null;
   const applyInput = () => {
     clearTimeout(throttleTimer); throttleTimer = null;
-    lastApply = performance.now();
-    if (setParam(p, input.value, input)) valEl.textContent = fmtVal(p, P()[p.key]);
-    else valEl.textContent = fmtVal(p, P()[p.key]);
+    const t0 = performance.now();
+    setParam(p, input.value, input);
+    valEl.textContent = fmtVal(p, P()[p.key]);
+    const t1 = performance.now();
+    nextAllowedAt = t1 + Math.max(60, t1 - t0);
   };
   input.addEventListener('input', () => {
-    const dt = performance.now() - lastApply;
-    if (dt >= 60) applyInput();
-    else if (!throttleTimer) throttleTimer = setTimeout(applyInput, 60 - dt);
+    const wait = nextAllowedAt - performance.now();
+    if (wait <= 0) applyInput();
+    else if (!throttleTimer) throttleTimer = setTimeout(applyInput, wait);
   });
   input.addEventListener('change', applyInput);
   input.addEventListener('dblclick', () => {
@@ -965,8 +967,7 @@ function drawLabels(res, aLines, vA, maxV, set, offA, B, flip = 1) {
       if (isSplit && res.pose.forceLine && res.pose.forceLineRear) {
         const fl = res.pose.forceLine, flR = res.pose.forceLineRear;
         put(xf([fl.p[0] + fl.d[0] * 1.05, fl.p[1] + fl.d[1] * 1.05, fl.p[2] + fl.d[2] * 1.05]), '前腿地面反力', 'arm', offA);
-        const fs = res.pose.contacts?.frontShareActual ?? 0.7;
-        const rLen = Math.max(0.35, Math.min(1.05, 1.05 * ((1 - fs) / Math.max(0.25, fs))));
+        const rLen = splitRearForceLineLength(res.pose);
         put(xf([flR.p[0] + flR.d[0] * rLen, flR.p[1] + flR.d[1] * rLen, flR.p[2] + flR.d[2] * rLen]), '後腿反力', 'arm', offA);
       }
     }
@@ -997,8 +998,14 @@ function drawLegend() {
     length: 'linear-gradient(90deg,#2563eb,#c3c5cc,#16a34a)',
   }[mode] || 'linear-gradient(90deg,#c3c5cc,#f6d55c,#f28c28,#d7301f,#8b0000)';
   const ends = { diff: ['減少', '增加'], length: ['縮短', '拉長'] }[mode] || ['0', '100%'];
+  const labelBasis = {
+    total: '3D 標籤 100%＝本模式總受力峰值',
+    active: '3D 標籤 100%＝本模式主動峰值',
+    passive: '3D 標籤 100%＝本模式被動峰值',
+  }[mode];
   lg.innerHTML = '';
   lg.append(el('span', {}, ends[0]), el('span', { class: 'bar', style: `background:${grad}` }), el('span', {}, ends[1]));
+  if (labelBasis) lg.append(el('span', { class: 'lbasis' }, `（${labelBasis}）`));
 }
 
 function drawWarns(res) {

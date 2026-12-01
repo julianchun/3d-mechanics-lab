@@ -4519,15 +4519,46 @@ function segIntersectsBox(a, b, bx, margin = 0) {
   return true;
 }
 
-// 檢查保加利亞分腿蹲後小腿與後大腿線段對凳體（凳墊厚度與凳架）的 3D 淨空（預留 1.5 cm 骨幹／軟組織半徑）
+// 檢查保加利亞分腿蹲後小腿與後大腿骨骼中心線對凳體（凳墊厚度與凳架）的 3D 淨空（預留 1.5 cm 餘裕，不代表肌肉外形不接觸凳面）
 export const SPLIT_BENCH_CLEAR_MARGIN = 0.015;
+// 後腳腳掌半寬（估計值，約半個成人腳寬 5 cm）：用於確認後踝中心與腳掌位於凳墊左右邊界內
+export const SPLIT_FOOT_HALF_WIDTH = 0.05;
 // 後膝相對同側髖的左右偏移上限：0.55× 骨盆半寬（1.75 m 約 ±5.0 cm，額狀面偏角 ≤ ~7°、不跨過中線，且容許前腳負重至 90%）
 export const SPLIT_REAR_KNEE_LAT_RATIO = 0.55;
+// 分腿站姿牛頓法與靜力平衡殘差容許門檻（供求解與單元測試共用）
+export const SPLIT_NEWTON_TOL = 1e-9;
+export const SPLIT_SHARE_TOL = 0.005;
+export const SPLIT_RESIDUAL_TOL = 1e-6;
 
-function splitBenchClear(pose) {
+export function isSplitNewtonConverged(errZ, errX) {
+  return Number.isFinite(errZ) && Number.isFinite(errX)
+    && Math.abs(errZ) <= SPLIT_NEWTON_TOL && Math.abs(errX) <= SPLIT_NEWTON_TOL;
+}
+
+export function checkSplitFinalizeBalance(fShare, frontShareActual, contactRes) {
+  const maxFRes = Math.max(...contactRes.residual.F.map(Math.abs));
+  const maxMRes = Math.max(...contactRes.residual.M.map(Math.abs));
+  if (Math.abs(frontShareActual - fShare) > SPLIT_SHARE_TOL) {
+    return `前腳負重比例無法達成設定（設定 ${Math.round(fShare * 100)}%，實際 ${Math.round(frontShareActual * 100)}%）`;
+  }
+  if (maxMRes > SPLIT_RESIDUAL_TOL || maxFRes > SPLIT_RESIDUAL_TOL || !contactRes.ok) {
+    return contactRes.warnings.join('；') || '前後腳靜力平衡殘差過大，請調整站距或前腳負重比例';
+  }
+  return null;
+}
+
+// 後腳反力線顯示長度（m）：依後腳／前腳垂直份額比縮放並夾限於 [0.35, 1.05] m（前腳份額 > 75% 時固定為下限 0.35 m）
+export function splitRearForceLineLength(pose) {
+  const fs = pose?.contacts?.frontShareActual ?? 0.7;
+  return clamp(1.05 * ((1 - fs) / Math.max(0.25, fs)), 0.35, 1.05);
+}
+
+export function splitBenchClear(pose) {
   if (!pose.boxes || !pose.boxes.length) return true;
   const { hip, knee, ankle } = pose.L;
   const pad = pose.boxes[0];
+  // 後腳中心須位於凳墊左右邊界內（扣掉半個腳寬 5 cm），避免腳掌懸出凳側
+  if (Math.abs(ankle[0]) > pad.s[0] / 2 - SPLIT_FOOT_HALF_WIDTH) return false;
   // 骨盆中心須位於凳墊前緣前方（≥ 2 cm），避免臀部後坐壓在凳面上或後膝過度摺疊
   if (hip[2] < pad.c[2] + pad.s[2] / 2 + 0.02) return false;
   for (const bx of pose.boxes) {
@@ -4587,13 +4618,16 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   const maxRearKneeLat = SPLIT_REAR_KNEE_LAT_RATIO * BODY.hipHalf;
   let benchBoxes = null;
   if (isBulgarian) {
-    // 平凳頂面 y = benchY（42 cm），前緣在接觸點前 2 cm（踝中心後方 2 cm）、後緣在接觸點後 46 cm，腳背平貼凳面且踝部自然越過凳緣
-    const padH = 0.06, padZ = zCopR - 0.22, legH = benchY - padH;
+    // 橫置標準平凳：頂面 y = benchY（42 cm），墊寬 1.22 m（沿 X，對應 IPF 競賽平凳長度 ≥ 1.22 m 與 REP AB-3100 總墊長 1.26 m）、
+    // 墊深 0.32 m（沿 Z，對應 IPF 寬度 29–32 cm 與 AB-3100 寬度 30 cm）；前緣在接觸點前 2 cm（踝中心後方 2 cm），後腳完全落在凳面內
+    const padW = 1.22, padH = 0.06, padD = 0.32, padZ = zCopR + 0.02 - padD / 2, legH = benchY - padH;
     benchBoxes = [
-      box([0, benchY - padH / 2, padZ], [0.34, padH, 0.48], 0, 'pad'),
-      box([0, legH / 2, padZ + 0.17], [0.12, legH, 0.06], 0, 'frame'),
-      box([0, legH / 2, padZ - 0.17], [0.12, legH, 0.06], 0, 'frame'),
-      box([0, 0.02, padZ], [0.28, 0.04, 0.42], 0, 'frame'),
+      box([0, benchY - padH / 2, padZ], [padW, padH, padD], 0, 'pad'),
+      box([0, benchY - padH - 0.025, padZ], [1.04, 0.05, 0.08], 0, 'frame'),
+      box([-0.46, legH / 2, padZ], [0.08, legH, 0.10], 0, 'frame'),
+      box([0.46, legH / 2, padZ], [0.08, legH, 0.10], 0, 'frame'),
+      box([-0.46, 0.02, padZ], [0.12, 0.04, 0.38], 0, 'frame'),
+      box([0.46, 0.02, padZ], [0.12, 0.04, 0.38], 0, 'frame'),
     ];
   }
 
@@ -4719,7 +4753,7 @@ function buildSplitStancePose(lift, P, e, H = 0) {
       cur = next;
       if (alpha * step < 1e-13) break;
     }
-    const newtonOk = Number.isFinite(cur.errZ) && Number.isFinite(cur.errX) && Math.abs(cur.errZ) <= 1e-9 && Math.abs(cur.errX) <= 1e-9;
+    const newtonOk = isSplitNewtonConverged(cur.errZ, cur.errX);
     cur.pose._newtonOk = newtonOk;
     if (newtonOk) { lastHz = hz; lastDx = dx; }
     else cur.pose.ok = false;
@@ -5003,7 +5037,8 @@ function splitCacheKey(lift, P, e, fixedH) {
 // 在單一 e 點精確求解最佳 H（含保加利亞分腿蹲的外層迭代與割線／二分加速）
 function solveSplitHAtE(lift, P, e, hMax, initH = 0) {
   const isBulgarian = lift === 'bulgariansplitsquat';
-  const outerTol = 1e-4, hTol = outerTol / 10, maxOuter = 25;
+  // 外層迭代上限設為 50（實測極端難收斂點為 20 次，提供 2.5 倍安全餘量）
+  const outerTol = 1e-4, hTol = outerTol / 10, maxOuter = 50;
   let H = clamp(initH, -hMax, hMax), outerIters = 0, converged = false, unimodal = true;
   let prevH = null, prevR = null;
   let brLo = null, brHi = null, brRLo = null, brRHi = null;
@@ -5095,13 +5130,10 @@ function solveSplitStance(lift, P, e, opt = {}) {
     const ev = evaluateSplitAtH(lift, P, pose, H);
     const FyF = ev.contactRes.forces[0].F[1], FyR = ev.contactRes.forces[1].F[1];
     const frontShareActual = (FyF + FyR) > 0 ? FyF / (FyF + FyR) : fShare;
-    const maxFRes = Math.max(...ev.contactRes.residual.F.map(Math.abs));
-    const maxMRes = Math.max(...ev.contactRes.residual.M.map(Math.abs));
-    if (pose.ok && (Math.abs(frontShareActual - fShare) > 0.005 || maxMRes > 1e-6 || maxFRes > 1e-6 || !ev.contactRes.ok)) {
+    const balErr = pose.ok ? checkSplitFinalizeBalance(fShare, frontShareActual, ev.contactRes) : null;
+    if (balErr) {
       pose.ok = false;
-      pose.conflict = Math.abs(frontShareActual - fShare) > 0.005
-        ? `前腳負重比例無法達成設定（設定 ${Math.round(fShare * 100)}%，實際 ${Math.round(frontShareActual * 100)}%）`
-        : (ev.contactRes.warnings.join('；') || '前後腳靜力平衡殘差過大，請調整站距或前腳負重比例');
+      pose.conflict = balErr;
     }
     if (!pose.ok) pose.warn.push(`姿勢無法成立：${pose.conflict || '雙腿無法到達支撐點'}，請調整站距或負重比例`);
     pose.contacts = {
@@ -5133,7 +5165,7 @@ function solveSplitStance(lift, P, e, opt = {}) {
     return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
 
-  // 每組參數於固定 e 節點（0, 0.25, 0.5, 0.75, 1）精確解出最佳 H；非節點採內插（姿勢與平衡仍逐幀精確求解）
+  // 每組參數於 9 個固定 e 節點（0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1）精確解出最佳 H；非節點採線性內插（姿勢與平衡仍逐幀精確求解）
   const profile = getSplitHProfile(lift, P, hMax);
   const ec = clamp(e, 0, 1);
   const idx = SPLIT_H_KNOTS.findIndex((k) => Math.abs(k - ec) <= 1e-9);
