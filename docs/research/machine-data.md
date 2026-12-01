@@ -259,18 +259,18 @@
 - **負重假設**：模型預設腰帶等效向下阻力 90 kg，直接作用在骨盆；未把原廠 20 kg 起始阻力與掛片重量換算為真實腰帶張力，機臂轉軸、力線與槓桿比**未查證**。
 - **姿勢與接觸假設**：沿用槓鈴臀推的背墊、腳底兩接點及背墊摩擦 μ=0.5；背墊接觸高度**未查證**。模型腳平台是平面，沒有重現原廠 15° 坡度。
 
-### 腰帶深蹲機
+### 腰帶深蹲機（0.17.1 修正）
 
-- **查得的構造**：[Hammer Strength Belt Squat 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)列出四掛點起始阻力 28、30、32、34 kg，外廓 198×160×132 cm；不同掛點與掛片桿會改變實感阻力。
-- **負重假設**：骨盆下方 12 cm 承受 60 kg 等效垂直拉力，掛點槓桿比暫設 1:1；腰帶力線、實際掛點力臂與掛片到人體的換算均**未查證**。
-- **姿勢與接觸假設**：沿用深蹲的膝前移與足底反力求解；扶手只顯示外觀，沒有手部反力。站位、腰帶位置與足板壓力中心均未經實機核對。
+- **查得的構造與文獻**：[Hammer Strength Belt Squat 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)列出四掛點起始阻力 28、30、32、34 kg，外廓 198×160×132 cm；不同掛點與掛片桿會改變實感阻力。[Joseph 等（2020，PubMed 32269663）](https://pubmed.ncbi.nlm.nih.gov/32269663/)（[DOI](https://doi.org/10.2478/hukin-2019-0126)）指出腰帶深蹲較背蹲顯著降低下背與核心肌電，股四頭肌需求相近。
+- **負重假設**：骨盆下方 12 cm、前偏 2 cm 承受 60 kg 等效垂直向下拉力，掛點槓桿比暫設 1:1；原廠與文獻皆無具體腰帶力線角度或掛點力臂尺寸，因此維持垂直向下並標**未查證**。
+- **姿勢與接觸假設**：改為獨立姿勢求解——以「人＋腰帶負重」合力通過足中段為平衡原則，軀幹較直立（底點 38°、低於高槓深蹲 43.2°），膝前移（小腿前傾上限 45°，同深蹲極端平衡上限；可受 `ankleDfCap` 與 `heelHeight` 調整）由平衡決定；三種身材（1.5／1.75／2.0 m）全行程足底壓力中心均落在腳掌內（預設 1.75 m 距腳跟至少 +3.1 cm）。新增技術參數「扶手輔助（`handAssist`，0–25 kg，預設 0 kg 只扶不出力）」：大於 0 時手部於側扶手（`x = ±37 cm`、`y = 95 cm`，**座標未查證**）承受垂直向上分力，並以 `solveContacts` 與雙腳一起滿足靜力平衡。
 
-### 鐘擺深蹲機
+### 鐘擺深蹲機（0.17.1 修正）
 
-- **查得的構造**：[Hammer Strength Pendulum-X 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat)列出整機 246×114×206 cm；[原廠說明](https://www.lifefitness.com/Kentico13CoreBase/media/LFMedia/LF-PDFs/Global/2025/HSPL%20Movement/HS-DYK_Pendulum-X_05152025_V7.pdf)指出可調足板與背墊，阻力在頂端較高、底端較低。
-- **軌跡假設**：骨盆沿半徑 1.50 m 的單一圓弧移動，轉軸高 2.15 m、前後座標 0.30 m；真機複合連桿、轉軸座標、半徑及可動背墊軌跡**未查證**。
-- **負重假設**：肩墊受 70 kg 等效切線阻力、掛片槓桿比 1:1；此常量阻力沒有重現原廠「上重下輕」曲線，起始阻力、掛片力臂與曲線逐點值**未查證**。
-- **接觸假設**：背肩墊與足板反力沿用哈克深蹲的兩接點平衡；足板角、接觸位置與摩擦未量測。底端軀幹力矩反向及腹直肌偏高見[模型限制](limitations.md#t50-新增六項雙側器械)。
+- **查得的構造與專利**：[Hammer Strength Pendulum-X 原廠頁](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat)列出整機 246×114×206 cm；[原廠說明](https://www.lifefitness.com/Kentico13CoreBase/media/LFMedia/LF-PDFs/Global/2025/HSPL%20Movement/HS-DYK_Pendulum-X_05152025_V7.pdf)指出可調足板與可動背墊，阻力在頂端較高、底端較低。Life Fitness 專利申請 [WO2026072887A3](https://patents.google.com/patent/WO2026072887A3/en)（PCT/US2025/048083）定性描述機台透過多樞軸連桿讓載台沿弧線運動並同時相對旋轉（可動背墊），但未公開連桿長度與轉軸座標。
+- **軌跡假設**：因專利與手冊未公布具體連桿座標，保留後側單圓弧近似並讓背墊與肩墊隨擺臂轉動——後側轉軸位於 `(y = 0.60 m, z = -1.32 m)`、半徑 `1.40 m`、足板傾角 `5°`；真機複合連桿、轉軸座標、半徑及足板角均**未查證**。
+- **阻力曲線假設**：依原廠「頂端較重、底端較輕」定性描述，於 `MACHINES.pendulumsquat` 建立隨擺臂仰角 `alpha` 變化的等效阻力曲線（`curveRefTopDeg = 14.8°`、`curveRefBotDeg = -5.2°`、`curveMinScale = 0.68`，**形狀依原廠定性描述、逐點值未查證**）。預設負重維持 **70 kg 頂端等效**（預設 1.75 m 身材 `e = 0` 為 70.0 kg、預設深度 `e = 1` 為 55.7 kg、全深 `depth = 1` 降至約 49 kg）；起始阻力、掛片力臂與實機逐點曲線**未查證**。
+- **接觸假設**：改用 `solveContacts` 同時平衡單向只受壓背墊（上背 80% 軀幹處、沿墊面法向 `pose.f`，禁止吸拉）與斜足板（法向 `footUp`＋沿板面靜摩擦 `μ = 0.5`），取代舊版沿用哈克深蹲的雙向導軌接點；接觸位置與摩擦係數**未查證**。
 
 ### 坐姿水平腿推機
 

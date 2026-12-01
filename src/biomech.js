@@ -5,7 +5,7 @@ import { DAS3_SHOULDER } from './das3-shoulder.js';
 import { forearmArm, FOREARM_MUSCLE_SOURCE } from './forearm.js';
 import { solveContacts } from './contacts.js';
 
-export const MODEL_VERSION = '0.17.0';
+export const MODEL_VERSION = '0.17.1';
 export { solveContacts };
 // DAS3 實驗組若增加超載或既有問題，預設維持原組；建置時可設 VITE_SHOULDER_PARAMETER_SET=das3。
 export const SHOULDER_PARAMETER_SET = (typeof process !== 'undefined' && process.env.SHOULDER_PARAMETER_SET === 'das3') ||
