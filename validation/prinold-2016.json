@@ -1,0 +1,38 @@
+{
+  "id": "prinold-2016",
+  "source": {
+    "authors": "Prinold JAI, Bull AMJ",
+    "year": 2016,
+    "title": "Scapula kinematics of pull-up techniques: Avoiding impingement risk with training changes",
+    "journal": "Journal of Science and Medicine in Sport 19(8):629–635",
+    "doi": "10.1016/j.jsams.2015.08.002",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/26383875/",
+    "fullTextUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/"
+  },
+  "sourceQuality": {
+    "rating": "moderate",
+    "reason": "PubMed efetch 核對 PMID 26383875 與 DOI；同儕審查開放全文、11 位受訓男性與肩胛追蹤；文中三個肩胛前後移 ROM 為約值，未報個體 SD 或體重；手位未固定。",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/"
+  },
+  "participants": {
+    "n": 11,
+    "sex": "全男",
+    "training": "常做引體，至少三年",
+    "heightM": { "mean": 1.8, "sd": 0.06 },
+    "note": "體重未報，無法依既有群體方法抽樣；BMI 22.2 ± 2.2 不能直接替代體重分布。"
+  },
+  "protocol": "front、wide、reverse 三種握法各五次，每次向上至個人最大活動度；腿相對胸廓後放 90°；手位未指定固定距離。肩胛追蹤器、9 台攝影機，資料以手部垂直反力的第一峰至主谷正規化。",
+  "model": "front 以 pullup、wide 以 pullup-wide、reverse 以 chinup 作動作代理；肩胛胸廓前後移角的實測定義與模型等效 scRet 不同，因此僅保留研究值，不輸出模型角。",
+  "toleranceBasis": "三筆均因肩胛旋轉軸定義不合而不判定；20° 僅預記未來具獨立肩胛胸廓座標系時的工程界線，不用於本次通過率。",
+  "conditions": [
+    { "id": "front", "catalogId": "pullup", "params": {}, "referenceLoadKg": null, "loadRatio": null, "conditionDerivation": "方法 §2：front（一般正握）手位約肩寬但未逐人固定，模型用正握清單預設 1.35×肩寬；僅自重且研究體重未報。研究腿相對胸廓後放 90°，模型預設後收角不足，不能視為姿勢對齊。", "measurements": [
+      { "id": "scapular-protraction-rom", "layer": "kinematics", "metric": "scapularProtractionRom", "sample": { "type": "range" }, "reference": { "mean": 22, "sd": null, "unit": "deg", "definition": "肩胛相對胸廓前後移 Euler 角 ROM；正文約值" }, "evidence": "text", "location": "Results §3, paragraph before Figure 2（約 22°）", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "模型只有兩個等效肩帶軸，無可重建的肩胛胸廓座標系。" }
+    ] },
+    { "id": "wide", "catalogId": "pullup-wide", "params": {}, "referenceLoadKg": null, "loadRatio": null, "conditionDerivation": "方法 §2：wide 在單槓兩側傾斜段握持，未報實際寬度；模型用清單預設 1.8×肩寬。研究腿後放 90°，模型無同等設定。", "measurements": [
+      { "id": "scapular-protraction-rom", "layer": "kinematics", "metric": "scapularProtractionRom", "sample": { "type": "range" }, "reference": { "mean": 10, "sd": null, "unit": "deg", "definition": "肩胛相對胸廓前後移 Euler 角 ROM；正文約值" }, "evidence": "text", "location": "Results §3, paragraph before Figure 2（約 10°）", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "模型無獨立肩胛胸廓座標系；文中寬握握距未量化。" }
+    ] },
+    { "id": "reverse", "catalogId": "chinup", "params": {}, "referenceLoadKg": null, "loadRatio": null, "conditionDerivation": "方法 §2：reverse（反手）手位約肩寬但未逐人固定，模型用反手清單預設 1.1×肩寬；研究體重未報、腿後放 90°，均無法對齊。", "measurements": [
+      { "id": "scapular-protraction-rom", "layer": "kinematics", "metric": "scapularProtractionRom", "sample": { "type": "range" }, "reference": { "mean": 17, "sd": null, "unit": "deg", "definition": "肩胛相對胸廓前後移 Euler 角 ROM；正文約值" }, "evidence": "text", "location": "Results §3, paragraph before Figure 2（約 17°）", "tolerance": { "absolute": 20, "unit": "deg" }, "comparisonRole": "definition-mismatch", "limitations": "模型無獨立肩胛胸廓座標系；研究體重與手位未量化。" }
+    ] }
+  ]
+}

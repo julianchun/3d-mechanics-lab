@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { BODY, DEFAULT_BODY, BAR_RATIO, MODEL_VERSION, analyze, createBody, defaultParams, solvePose, withBody, withLumbarPoint } from '../src/biomech.js';
 import { CATALOG } from '../src/catalog.js';
 import { benchValue, loadRatioFor, resolveBenchParams } from './bench-validation.mjs';
+import { upperValue, withUpperStack } from './upper-validation.mjs';
 
 const mode = process.argv[2] ?? '';
 if (!['', '--check'].includes(mode) || process.argv.length > 3) throw new Error('用法：node tools/validate-population.mjs [--check]');
@@ -13,7 +14,8 @@ const sourceNames = ['gorsic-2020', 'gullett-2009', 'hutchison-2019', 'larsen-20
   'escamilla-2000', 'henning-2023', 'lee-2018'];
 // 臥推研究在深蹲、硬舉及 Demers 診斷之後才抽樣，既有固定種子序列與結果不變。
 const benchNames = ['larsen-bench-2021', 'mausehund-2022', 'schutz-2022'];
-const source = Object.fromEntries([...sourceNames, ...benchNames].map((name) => [name, JSON.parse(fs.readFileSync(new URL(`${name}.json`, path)))]));
+const upperNames = ['an-2025', 'lorenzetti-2017', 'prinold-2016'];
+const source = Object.fromEntries([...sourceNames, ...benchNames, ...upperNames].map((name) => [name, JSON.parse(fs.readFileSync(new URL(`${name}.json`, path)))]));
 const old = JSON.parse(fs.readFileSync(new URL('results.json', path)));
 const oldById = new Map(old.comparisons.map((c) => [c.id, c]));
 const anthro = JSON.parse(fs.readFileSync(new URL('anthropometry/ansur-ii-ratios.json', path)));
@@ -268,11 +270,46 @@ for (const name of benchNames) {
   const rows = comparisons.filter((c) => c.id.startsWith(`${name}/`) && c.category === 'comparable');
   summaries[name] = { pass: rows.filter((c) => c.pass).length, comparable: rows.length };
 }
+// 新研究在既有研究與診斷完成後才抽樣，舊固定種子逐列保持不變。
+const upperSkipped = [];
+for (const name of upperNames) {
+  const study = source[name];
+  if (!study.participants.heightM || !study.participants.massKg) { upperSkipped.push(name); continue; }
+  const bodies = sampleBodies(study.participants);
+  for (const condition of study.conditions) {
+    const entry = catalog.get(condition.catalogId), params = { ...defaultParams(entry.lift), ...entry.set, ...condition.params };
+    const values = condition.measurements.map(() => []);
+    for (const body of bodies) {
+      withBody(body, () => withUpperStack(entry.lift, condition.loadStackBodyFraction, () =>
+        withLoad(entry.lift, condition.loadRatio, () => {
+          const poseCache = new Map();
+          condition.measurements.forEach((m, j) => {
+            const value = upperValue(entry.lift, m, params, poseCache);
+            if (value.value !== null) values[j].push(value.value);
+          });
+        })));
+    }
+    condition.measurements.forEach((m, j) => {
+      const id = `${name}/${condition.id}/${m.id}`, prior = oldById.get(id);
+      if (!prior) throw new Error(`找不到固定身體比對：${id}`);
+      const category = m.comparisonRole ?? 'comparable', reference = category === 'definition-mismatch' ? null : referenceValue(m);
+      const modelMean = values[j].length ? round(mean(values[j])) : null;
+      const modelSd = values[j].length ? round(sd(values[j])) : null;
+      const pass = category === 'comparable' ? Math.abs(modelMean - reference) <= m.reference.sd : null;
+      comparisons.push({ id, category, unit: m.reference.unit, oldModel: prior.model, oldStatus: prior.status,
+        modelMean, modelSd, referenceMean: reference, referenceSd: m.reference.sd,
+        newStatus: category === 'comparable' ? (pass ? 'pass' : 'fail') : category, pass, sampleN: values[j].length });
+    });
+  }
+  const rows = comparisons.filter((c) => c.id.startsWith(`${name}/`) && c.category === 'comparable');
+  summaries[name] = { pass: rows.filter((c) => c.pass).length, comparable: rows.length };
+}
 const comparable = comparisons.filter((c) => c.category === 'comparable');
 const result = { modelVersion: MODEL_VERSION, seed: SEED, virtualN: N,
   source: 'ANSUR II 2012', criterion: '|模型群體平均−研究平均| ≤ 研究個體標準差',
   summary: { pass: comparable.filter((c) => c.pass).length, comparable: comparable.length, byStudy: summaries },
-  comparisons, sensitivity, calibration, demersRawLandmark, ...(benchSkipped.length ? { benchSkippedNoHeight: benchSkipped } : {}) };
+  comparisons, sensitivity, calibration, demersRawLandmark, ...(benchSkipped.length ? { benchSkippedNoHeight: benchSkipped } : {}),
+  ...(upperSkipped.length ? { upperSkippedNoMassOrHeight: upperSkipped } : {}) };
 const serialized = JSON.stringify(result, null, 2) + '\n';
 if (mode === '--check') {
   if (fs.readFileSync(output, 'utf8') !== serialized) throw new Error('群體結果與固定種子重算不一致');

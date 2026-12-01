@@ -1,15 +1,15 @@
 {
   "modelVersion": "0.14.0",
   "summary": {
-    "total": 149,
-    "count": 75,
-    "pass": 41,
-    "fail": 34,
-    "definitionMismatch": 42,
+    "total": 167,
+    "count": 83,
+    "pass": 43,
+    "fail": 40,
+    "definitionMismatch": 52,
     "exploratory": 27,
     "consistencyCheck": 5,
     "assumptionSensitivePass": 3,
-    "sources": 10
+    "sources": 13
   },
   "comparisons": [
     {
@@ -5259,6 +5259,561 @@
       "evidence": "table",
       "location": "Table 2, Elbow flexion-extension RoM, incline-30",
       "source": "https://pubmed.ncbi.nlm.nih.gov/35202059/"
+    },
+    {
+      "id": "an-2025/barbell-ascent/elbow-rom",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "elbowFlexionRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": 138.1739,
+      "reference": 102.3,
+      "referenceRaw": -102.3,
+      "referenceSd": 9.88,
+      "unit": "deg",
+      "error": 35.8739,
+      "tolerance": 15,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 3, Elbow Flexion/Extension, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/trunk-rom",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "trunkFlexionRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": 3.9751,
+      "reference": 9.16,
+      "referenceRaw": 9.16,
+      "referenceSd": 3.71,
+      "unit": "deg",
+      "error": -5.1849,
+      "tolerance": 8,
+      "category": "comparable",
+      "status": "pass",
+      "pass": true,
+      "withinTolerance": true,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 3, Trunk Flexion/Extension, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/bar-ap-range",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "barShoulderApRange",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": 0.119,
+      "reference": 0.0928,
+      "referenceRaw": 0.0928,
+      "referenceSd": 0.0344,
+      "unit": "m",
+      "error": 0.0262,
+      "tolerance": 0.05,
+      "category": "comparable",
+      "status": "pass",
+      "pass": true,
+      "withinTolerance": true,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 5, AP Moving range, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/bar-si-range",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "barShoulderSiRange",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": 0.5787,
+      "reference": 0.4433,
+      "referenceRaw": 0.4433,
+      "referenceSd": 0.0488,
+      "unit": "m",
+      "error": 0.1354,
+      "tolerance": 0.05,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 5, SI Moving range, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-flex-rom",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 23.93,
+      "referenceSd": 5.11,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 15,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 3, Shoulder Flexion/Extension, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-abduction-rom",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": -95.39,
+      "referenceSd": 10.19,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 15,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 3, Shoulder Adduction/Abduction, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "an-2025/barbell-ascent/shoulder-axial-rom",
+      "catalogId": "ohp",
+      "layer": "kinematics",
+      "metric": "shoulderAxialRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.510475,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": -29.64,
+      "referenceSd": 9.54,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 15,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "同儕審查原文與表格可直接核對；14 名受訓男性、8 台攝影機；只報群體均值，握距／站距與個人負重未列。PubMed 標題檢索未收錄。",
+        "source": "https://e-kjab.org/archive/detail/304"
+      },
+      "evidence": "table",
+      "location": "Table 3, Shoulder IR/ER, Barbell",
+      "source": "https://e-kjab.org/archive/detail/304"
+    },
+    {
+      "id": "lorenzetti-2017/lat-25bw/shoulder-absolute-peak",
+      "catalogId": "pulldown",
+      "layer": "moments",
+      "metric": "shoulderMomentPeakBw",
+      "sample": {
+        "type": "peak"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.6,
+      "modelE": 1,
+      "model": 0.2881,
+      "reference": 0.45,
+      "referenceRaw": 0.45,
+      "referenceSd": 0.04,
+      "unit": "Nm/kg",
+      "error": -0.1619,
+      "tolerance": 0.15,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table 2, Lat Pulldown, 25% BW, Absolute",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/lat-25bw/shoulder-sagittal-rom",
+      "catalogId": "pulldown",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.6,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 172.9,
+      "referenceSd": 9.6,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table A1, Lat Pulldown, 25% BW, Shoulder Joint Sagittal",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/lat-50bw/shoulder-absolute-peak",
+      "catalogId": "pulldown",
+      "layer": "moments",
+      "metric": "shoulderMomentPeakBw",
+      "sample": {
+        "type": "peak"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.6,
+      "modelE": 1,
+      "model": 0.6238,
+      "reference": 0.89,
+      "referenceRaw": 0.89,
+      "referenceSd": 0.08,
+      "unit": "Nm/kg",
+      "error": -0.2662,
+      "tolerance": 0.15,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table 2, Lat Pulldown, 50% BW, Absolute",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/lat-50bw/shoulder-sagittal-rom",
+      "catalogId": "pulldown",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.6,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 158.9,
+      "referenceSd": 15.3,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table A1, Lat Pulldown, 50% BW, Shoulder Joint Sagittal",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/row-25bw/shoulder-absolute-peak",
+      "catalogId": "cable-row",
+      "layer": "moments",
+      "metric": "shoulderMomentPeakBw",
+      "sample": {
+        "type": "peak"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.75,
+      "modelE": 0.96,
+      "model": 0.1822,
+      "reference": 0.34,
+      "referenceRaw": 0.34,
+      "referenceSd": 0.09,
+      "unit": "Nm/kg",
+      "error": -0.1578,
+      "tolerance": 0.15,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table 2, Seated Cable Row, 25% BW, Absolute",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/row-25bw/shoulder-sagittal-rom",
+      "catalogId": "cable-row",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.75,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 78.7,
+      "referenceSd": 19.9,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table A1, Seated Cable Row, 25% BW, Shoulder Joint Sagittal",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/row-50bw/shoulder-absolute-peak",
+      "catalogId": "cable-row",
+      "layer": "moments",
+      "metric": "shoulderMomentPeakBw",
+      "sample": {
+        "type": "peak"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.75,
+      "modelE": 0.8725,
+      "model": 0.3689,
+      "reference": 0.62,
+      "referenceRaw": 0.62,
+      "referenceSd": 0.11,
+      "unit": "Nm/kg",
+      "error": -0.2511,
+      "tolerance": 0.15,
+      "category": "comparable",
+      "status": "fail",
+      "pass": false,
+      "withinTolerance": false,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table 2, Seated Cable Row, 50% BW, Absolute",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "lorenzetti-2017/row-50bw/shoulder-sagittal-rom",
+      "catalogId": "cable-row",
+      "layer": "kinematics",
+      "metric": "shoulderPlaneRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelLoadRatio": 0.75,
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 82.3,
+      "referenceSd": 10.4,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "caution",
+        "reason": "同儕審查開放全文；15 人、22 台攝影機與纜線負載感測器；準靜態逆動力學，單個中央感測器假設左右均分，器械幾何未完全給出。表 2 寫 Nm/BW 而未明示 BW 分母單位；以 25% BW 負重與手臂力臂的量綱判斷為 Nm/kg，仍有來源單位不確定性。PubMed 精確標題檢索未收錄。",
+        "source": "https://www.mdpi.com/2411-5142/2/3/33"
+      },
+      "evidence": "table",
+      "location": "Table A1, Seated Cable Row, 50% BW, Shoulder Joint Sagittal",
+      "source": "https://www.mdpi.com/2411-5142/2/3/33"
+    },
+    {
+      "id": "prinold-2016/front/scapular-protraction-rom",
+      "catalogId": "pullup",
+      "layer": "kinematics",
+      "metric": "scapularProtractionRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 22,
+      "referenceSd": null,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed efetch 核對 PMID 26383875 與 DOI；同儕審查開放全文、11 位受訓男性與肩胛追蹤；文中三個肩胛前後移 ROM 為約值，未報個體 SD 或體重；手位未固定。",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/"
+      },
+      "evidence": "text",
+      "location": "Results §3, paragraph before Figure 2（約 22°）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+    },
+    {
+      "id": "prinold-2016/wide/scapular-protraction-rom",
+      "catalogId": "pullup-wide",
+      "layer": "kinematics",
+      "metric": "scapularProtractionRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 10,
+      "referenceSd": null,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed efetch 核對 PMID 26383875 與 DOI；同儕審查開放全文、11 位受訓男性與肩胛追蹤；文中三個肩胛前後移 ROM 為約值，未報個體 SD 或體重；手位未固定。",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/"
+      },
+      "evidence": "text",
+      "location": "Results §3, paragraph before Figure 2（約 10°）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+    },
+    {
+      "id": "prinold-2016/reverse/scapular-protraction-rom",
+      "catalogId": "chinup",
+      "layer": "kinematics",
+      "metric": "scapularProtractionRom",
+      "sample": {
+        "type": "range"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 17,
+      "referenceSd": null,
+      "unit": "deg",
+      "error": null,
+      "tolerance": 20,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed efetch 核對 PMID 26383875 與 DOI；同儕審查開放全文、11 位受訓男性與肩胛追蹤；文中三個肩胛前後移 ROM 為約值，未報個體 SD 或體重；手位未固定。",
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4916995/"
+      },
+      "evidence": "text",
+      "location": "Results §3, paragraph before Figure 2（約 17°）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/26383875/"
     }
   ]
 }
