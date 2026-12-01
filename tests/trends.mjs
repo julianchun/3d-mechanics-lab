@@ -842,6 +842,59 @@ const CHECKS = [
       return { labelA: '高腳杯', valA: a, labelB: '高槓', valB: b, unit: '°', pass: a < b };
     },
   },
+  // ---------- 分腿站姿（階段 2）：Song 2023 步長趨勢與 Arakawa 2023 髖外展方向 ----------
+  {
+    ids: ['split-squat'],
+    exercise: '槓鈴分腿蹲（步長）',
+    compare: '長站距（0.48× 身高）vs 短站距（0.30× 身高）— 前腿峰值髖伸力矩',
+    ref: 'Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，四種步長 50%–120% 腿長，步長增加使髖伸峰值力矩顯著上升 p < 0.001）',
+    evidence: 'direct',
+    expected: '長站距 > 短站距',
+    run() {
+      const a = peakDem('splitsquat', P('splitsquat', { stride: 0.48 }), 'hipExt', { abs: false });
+      const b = peakDem('splitsquat', P('splitsquat', { stride: 0.30 }), 'hipExt', { abs: false });
+      return { labelA: '長站距', valA: a, labelB: '短站距', valB: b, unit: 'N·m', pass: a > b };
+    },
+  },
+  {
+    ids: ['split-squat'],
+    exercise: '槓鈴分腿蹲（步長）',
+    compare: '長站距（0.48× 身高）vs 短站距（0.30× 身高）— 前腿臀大肌活化',
+    ref: 'Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性分腿蹲，步長增加使臀大肌等髖伸肌 EMG 上升）',
+    evidence: 'direct',
+    expected: '長站距 > 短站距',
+    run() {
+      const a = peakMus('splitsquat', P('splitsquat', { stride: 0.48 }), 'gmax', 'a');
+      const b = peakMus('splitsquat', P('splitsquat', { stride: 0.30 }), 'gmax', 'a');
+      return { labelA: '長站距', valA: a, labelB: '短站距', valB: b, unit: 'a', pass: a > b };
+    },
+  },
+  {
+    ids: ['split-squat'],
+    exercise: '槓鈴分腿蹲（步長）',
+    compare: '短站距（0.30× 身高）vs 長站距（0.48× 身高）— 前腿峰值膝伸力矩',
+    ref: 'Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，步長由短至長使膝伸峰值力矩下降 p = 0.002）',
+    evidence: 'direct',
+    expected: '短站距 > 長站距',
+    run() {
+      const a = peakDem('splitsquat', P('splitsquat', { stride: 0.30 }), 'kneeExt', { abs: false });
+      const b = peakDem('splitsquat', P('splitsquat', { stride: 0.48 }), 'kneeExt', { abs: false });
+      return { labelA: '短站距', valA: a, labelB: '長站距', valB: b, unit: 'N·m', pass: a > b };
+    },
+  },
+  {
+    ids: ['db-bulgarian-split-squat', 'squat-high'],
+    exercise: '保加利亞分腿蹲 vs 高槓深蹲',
+    compare: '啞鈴保加利亞分腿蹲 vs 高槓背蹲 — 底點前腿髖外展力矩需求',
+    ref: 'Arakawa et al. 2023（PMID 36542838；8 名男性 10RM，後腳抬高分腿蹲底點髖外展力矩顯著大於背蹲；模型以示範啞鈴負重與預設前腳 70% 比對方向）',
+    evidence: 'indirect',
+    expected: '保加利亞分腿蹲 > 高槓深蹲',
+    run() {
+      const a = atE('bulgariansplitsquat', P('bulgariansplitsquat'), 1).dem.hipAbd;
+      const b = atE('squat', P('squat', { barPos: 'high' }), 1).dem.hipAbd;
+      return { labelA: '保加利亞', valA: a, labelB: '高槓深蹲', valB: b, unit: 'N·m', pass: a > b };
+    },
+  },
 ];
 
 const writeStatus = process.argv.includes('--write-status');

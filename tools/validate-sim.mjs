@@ -34,6 +34,7 @@ const metricLayer = {
   shoulderMomentArm: 'moments', elbowMomentArm: 'moments', shoulderAbsMomentPeak: 'moments',
   trunkFlexionRom: 'kinematics', barShoulderApRange: 'kinematics', barShoulderSiRange: 'kinematics',
   shoulderPlaneRom: 'kinematics', shoulderAxialRom: 'kinematics', scapularProtractionRom: 'kinematics', shoulderMomentPeakBw: 'moments',
+  leadFootVerticalSharePct: 'moments', hipExtRatioVsBackSquatPct: 'moments',
   hipExtensionMoment: 'moments', kneeExtensionMoment: 'moments', anklePlantarflexionMoment: 'moments', lumbarExtensionMoment: 'moments',
 };
 const momentDof = { hipExtensionMoment: 'hipExt', kneeExtensionMoment: 'kneeExt', anklePlantarflexionMoment: 'ankPF', lumbarExtensionMoment: 'trunkExt' };
@@ -129,6 +130,8 @@ function modelValueAtPoint(lift, measure, params) {
   }
   // 模型沒有獨立骨盆；保留文獻定點，但不虛構骨盆角模型值。
   if (metric === 'pelvisAnteriorTilt') return { value: null, atE: round(sampleE(lift, sample.type, sample, params)) };
+  // 分腿站姿的輸入份額與未知 10RM 跨動作比率列定義不合，不輸出虛構模型值。
+  if (['leadFootVerticalSharePct', 'hipExtRatioVsBackSquatPct'].includes(metric)) return { value: null, atE: 1 };
   let value, atE;
   if (sample.type === 'fullRange') {
     if (metric !== 'barVerticalTravelPctHeight' || lift !== 'deadlift') throw new Error('全程槓位移只適用硬舉');
@@ -171,10 +174,11 @@ function referenceValue(measure) {
   return raw;
 }
 
-// 臥推研究排在最後，既有深蹲與硬舉列的順序與內容不變。
+// 臥推與上肢研究排在後方，分腿站姿再排最後，既有列順序與內容不變。
 const benchFiles = ['larsen-bench-2021.json', 'mausehund-2022.json', 'schutz-2022.json'];
 const upperFiles = ['an-2025.json', 'lorenzetti-2017.json', 'prinold-2016.json'];
-const fileGroup = (f) => upperFiles.includes(f) ? 2 : benchFiles.includes(f) ? 1 : 0;
+const splitFiles = ['arakawa-2023.json', 'helme-2022.json'];
+const fileGroup = (f) => splitFiles.includes(f) ? 3 : upperFiles.includes(f) ? 2 : benchFiles.includes(f) ? 1 : 0;
 const filenames = fs.readdirSync(validationDir).filter((f) => f.endsWith('.json') && !['results.json', 'population-results.json'].includes(f))
   .sort((a, b) => fileGroup(a) - fileGroup(b) || (a < b ? -1 : a > b ? 1 : 0));
 if (!filenames.length) throw new Error('validation/ 沒有文獻資料');
@@ -185,7 +189,7 @@ for (const source of sources) {
   if (!source.id || !source.source?.url || !source.participants || !source.protocol || !source.model || !Array.isArray(source.conditions)) throw new Error(`${source.id ?? '?'} 資料格式不完整`);
   for (const condition of source.conditions) {
     const entry = entries.get(condition.catalogId);
-    if (!entry || !['squat', 'deadlift', 'rdl', 'bench', 'ohp', 'row', 'cablerow', 'pulldown', 'pullup'].includes(entry.lift)) throw new Error(`未知驗證清單項目：${condition.catalogId}`);
+    if (!entry || !['squat', 'deadlift', 'rdl', 'bench', 'ohp', 'row', 'cablerow', 'pulldown', 'pullup', 'splitsquat', 'bulgariansplitsquat', 'staticlunge'].includes(entry.lift)) throw new Error(`未知驗證清單項目：${condition.catalogId}`);
     let params = { ...defaultParams(entry.lift), ...entry.set, ...condition.params };
     if (entry.lift === 'bench') params = resolveBenchParams(params, condition.derivedParams).params;
     if (entry.lift === 'squat' && params.barPos !== entry.set.barPos) throw new Error(`${condition.catalogId} 槓位與清單不符`);
@@ -305,7 +309,7 @@ const byId = Object.fromEntries(CATALOG.map((entry) => {
     };
   };
   const muscle = { status: 'unvalidated', count: 0, pass: 0, fail: 0, qualitativeCount: 0, qualitativePass: 0, qualitativeFail: 0, links: [] };
-  if (['squat-high', 'squat-low', 'front-squat', 'deadlift', 'sumo', 'bench', 'cg-bench', 'incline-bench',
+  if (['squat-high', 'squat-low', 'front-squat', 'split-squat', 'db-bulgarian-split-squat', 'deadlift', 'sumo', 'bench', 'cg-bench', 'incline-bench',
     'cable-row', 'cable-row-wide', 'pulldown', 'pulldown-sup'].includes(entry.id)) {
     const qualitative = (trendStatus.byId[entry.id] || []).filter((t) => /活化|肌.*負荷/.test(t.compare));
     muscle.status = qualitative.length ? (qualitative.some((t) => !t.pass) ? 'failed' : 'partial') : 'unvalidated';

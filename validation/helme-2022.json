@@ -1,0 +1,50 @@
+{
+  "id": "helme-2022",
+  "source": {
+    "authors": "Helme M, Emmonds S, Low C",
+    "year": 2022,
+    "title": "Is the Rear Foot Elevated Split Squat Unilateral? An Investigation Into the Kinetic and Kinematic Demands",
+    "journal": "Journal of Strength and Conditioning Research 36(7):1781–1787",
+    "doi": "10.1519/JSC.0000000000003727",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32796420/"
+  },
+  "sourceQuality": {
+    "rating": "moderate",
+    "reason": "PubMed 核對 PMID 32796420 與 DOI；26 名受訓男性、雙測力板記錄 715 下 5RM 漸增後腳抬高分腿蹲；已核對摘要列前腳垂直力貢獻 84.36 ± 3.6 %，未報水平地面反力與可逐人重建的凳高／站距。",
+    "source": "https://pubmed.ncbi.nlm.nih.gov/32796420/"
+  },
+  "participants": {
+    "n": 26,
+    "sex": "全男",
+    "training": "具至少 2 年規律肌力與體能訓練經驗男性",
+    "heightM": { "mean": 1.79, "sd": 0.1 },
+    "massKg": { "mean": 88.1, "sd": 10.7 }
+  },
+  "protocol": "漸增 5RM 槓鈴後腳抬高分腿蹲，以兩塊測力板量測前後腳垂直地面反力並計算前（領）腳垂直力貢獻比例。",
+  "model": "以 db-bulgarian-split-squat 作動作代理；但本模型將前腳垂直負重比例（frontShare，預設 70%）作為教練輸入控制量、由姿勢重心反解達成，並非模型預測的自由輸出，且本研究使用槓鈴 5RM 而本清單項目為啞鈴負重，故列定義不合，不輸出模型值亦不進入通過率。",
+  "toleranceBasis": "本筆因參數角色（模型輸入 vs 研究輸出）與器材負重不同列 definition-mismatch；10% 僅預記未來由神經肌肉／重心自由最佳化預測垂直份額時的工程界線，不用於本次通過率。",
+  "conditions": [
+    {
+      "id": "rfess-5rm",
+      "catalogId": "db-bulgarian-split-squat",
+      "params": {},
+      "referenceLoadKg": null,
+      "loadRatio": null,
+      "conditionDerivation": "PubMed 摘要：5RM 漸增槓鈴後腳抬高分腿蹲，未於摘要提供可對齊的固定公斤數、站距或凳高；模型清單項為啞鈴保加利亞分腿蹲且 frontShare 為輸入參數。",
+      "measurements": [
+        {
+          "id": "lead-foot-vertical-share",
+          "layer": "moments",
+          "metric": "leadFootVerticalSharePct",
+          "sample": { "type": "bottom" },
+          "reference": { "mean": 84.36, "sd": 3.6, "unit": "%", "definition": "前（領）腳對總垂直地面反力的平均貢獻百分比" },
+          "evidence": "text",
+          "location": "PubMed 32796420 Abstract（84.36 ± 3.6 %）",
+          "tolerance": { "absolute": 10, "unit": "%" },
+          "comparisonRole": "definition-mismatch",
+          "limitations": "本模型將 frontShare 作為教練輸入控制量而非求解輸出，且負重形式（槓鈴 5RM vs 示範啞鈴）與未量化凳高／站距皆無法對齊。"
+        }
+      ]
+    }
+  ]
+}
