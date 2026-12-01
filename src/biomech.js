@@ -4,7 +4,8 @@ import { shoulderFitVector, shoulderFitScap } from './shoulder-arms.js';
 import { DAS3_SHOULDER } from './das3-shoulder.js';
 import { forearmArm, FOREARM_MUSCLE_SOURCE } from './forearm.js';
 
-export const MODEL_VERSION = '0.13.1';
+export const MODEL_VERSION = '0.14.0';
+export { solveContacts } from './contacts.js';
 // DAS3 實驗組若增加超載或既有問題，預設維持原組；建置時可設 VITE_SHOULDER_PARAMETER_SET=das3。
 export const SHOULDER_PARAMETER_SET = (typeof process !== 'undefined' && process.env.SHOULDER_PARAMETER_SET === 'das3') ||
   import.meta.env?.VITE_SHOULDER_PARAMETER_SET === 'das3' ? 'das3' : 'legacy';
@@ -1401,6 +1402,20 @@ const toWorld = (tf, l) => add(add(add(tf.Pc, mul(tf.lat, l[0])), mul(tf.u, l[1]
 
 function trunkFrame(Pc, u) {
   const lat = [1, 0, 0];
+  const f = norm(cross(lat, u));
+  return { Pc, u, f, lat, SC: add(Pc, mul(u, BODY.Ltr)) };
+}
+
+
+// 角度皆為弧度；flex 向前、side 向右側屈、rot 繞軀幹長軸旋轉。
+// 零側屈與零旋轉直接使用舊式運算，保證各欄位逐位元相同。
+export function trunkFrame3(Pc, { flex = 0, side = 0, rot = 0 } = {}) {
+  const u0 = [0, Math.cos(flex), Math.sin(flex)];
+  if (side === 0 && rot === 0) return trunkFrame(Pc, u0);
+  const u = [Math.sin(side) * Math.cos(flex), Math.cos(side) * Math.cos(flex), Math.sin(flex)];
+  const lateral = [Math.cos(side), -Math.sin(side), 0];
+  const forward = norm(cross(lateral, u));
+  const lat = add(mul(lateral, Math.cos(rot)), mul(forward, Math.sin(rot)));
   const f = norm(cross(lat, u));
   return { Pc, u, f, lat, SC: add(Pc, mul(u, BODY.Ltr)) };
 }
@@ -4266,13 +4281,49 @@ export function forcesOf(pose, P, lift) {
     if (P.kneesOut > 0) grf[0] -= P.kneesOut * 0.1 * W;
     out.push({ p: cop, F: grf, region: 'foot' });
   }
+  // 舊路徑每個力項均為右半身的一份；中線負重也已均分。
+  for (const force of out) force.side ??= 'R';
   return out;
 }
 
-function musMoment(forces, J, regions) {
+function musMoment(forces, J, regions, side) {
   let M = [0, 0, 0];
-  for (const f of forces) if (regions.includes(f.region)) M = add(M, cross(sub(f.p, J), f.F));
+  for (const f of forces) if (regions.includes(f.region) && (!side || !f.side || f.side === side)) M = add(M, cross(sub(f.p, J), f.F));
   return neg(M);
+}
+
+const mirrorX = (v) => [-v[0], v[1], v[2]];
+const mirrorAxialX = (v) => neg(mirrorX(v));
+const mirrorPoints = (points) => Object.fromEntries(Object.entries(points).map(([key, value]) =>
+  [key, Array.isArray(value) && value.length === 3 ? mirrorX(value) : value]));
+
+// 左側實際座標映入右側局部座標，讓既有的關節軸與肌肉求解器可共用。
+// 角度（含前臂旋前）採解剖方向；左右數值相同，世界座標的軸向向量則反射變號。
+export function limbView(pose, forces, side) {
+  if (side !== 'R' && side !== 'L') throw new Error('side 必須是 R 或 L');
+  const selected = forces.filter((force) => !force.side || force.side === side || force.side === 'mid')
+    .map((force) => force.side === 'mid' ? { ...force, F: mul(force.F, 0.5), side } : force);
+  if (side === 'R') {
+    const right = pose.R;
+    const local = { ...pose };
+    for (const key of ['toeDir', 'kneeDir', 'footUp', 'armPole', 'hinge', 'hipAbdAxis', 'foreRot', 'girdle'])
+      if (right[key] !== undefined) local[key] = right[key];
+    return { pose: local, forces: selected };
+  }
+  const left = pose.L || mirrorPoints(pose.R);
+  const local = {
+    ...pose, R: mirrorPoints(left), Pc: mirrorX(pose.Pc), SC: mirrorX(pose.SC),
+    u: mirrorX(pose.u), f: mirrorX(pose.f), lat: mirrorAxialX(pose.lat),
+    toeDir: mirrorX(left.toeDir || mirrorX(pose.toeDir)),
+    kneeDir: pose.kneeDir && mirrorX(left.kneeDir || mirrorX(pose.kneeDir)),
+    footUp: pose.footUp && mirrorX(left.footUp || mirrorX(pose.footUp)),
+    armPole: pose.armPole && mirrorX(left.armPole || mirrorX(pose.armPole)),
+    hinge: pose.hinge && mirrorAxialX(left.hinge || mirrorAxialX(pose.hinge)),
+    hipAbdAxis: pose.hipAbdAxis && mirrorAxialX(left.hipAbdAxis || mirrorAxialX(pose.hipAbdAxis)),
+    foreRot: left.foreRot ?? pose.foreRot,
+    girdle: left.girdle || pose.girdle,
+  };
+  return { pose: local, forces: selected.map((force) => ({ ...force, p: mirrorX(force.p), F: mirrorX(force.F), side: 'R' })) };
 }
 
 export function forearmAxialDemand(forces, elbow, hand) {
@@ -4338,16 +4389,7 @@ function solveLinear(K, b) {
   return A.map((r, i) => r[n] / (r[i] || 1e-12));
 }
 
-export function analyze(lift, P, e) {
-  const pose = solvePose(lift, P, e);
-  const forces = forcesOf(pose, P, lift);
-  if (BALANCE_LIFTS.has(lift) && pose.cop && pose.R.heel && pose.R.toe) {
-    const actual = (pose.cop[2] - footMidZ(pose)) * 100;
-    const target = Number(P.balanceCm) || 0;
-    if (Math.abs(actual - target) > 1) {
-      pose.warn.push(`重心設定 ${target.toFixed(1)} cm 無法達到，實際偏移 ${actual.toFixed(1)} cm（正值偏腳尖）`);
-    }
-  }
+export function limbDemands(lift, pose, forces) {
   const R = pose.R, L = LIFTS[lift];
   const dofs = L.dofs, has = (d) => dofs.includes(d);
   const dem = {};
@@ -4403,7 +4445,11 @@ export function analyze(lift, P, e) {
     dem.scElev = dot(Mg, pose.f);
   }
 
-  const q = jointAngles(pose);
+  return { dem, shoulderMoment, shoulderPhysical };
+}
+
+export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
+  const L = LIFTS[lift], dofs = L.dofs, has = (d) => dofs.includes(d);
   const muscles = liftMuscles(lift);
   // 保留 dem.shFwd／shSide 的廣義座標語意供介面與關節快照；肌肉平衡改用
   // 同一胸廓正交基底的外力矩與三維力臂，避免高上舉時 sinc(t) 壓縮方程。
@@ -4582,6 +4628,11 @@ export function analyze(lift, P, e) {
       force: children.reduce((s, x) => s + mus[x.m.id].force, 0), l, lRigid: null,
       len: l > 1.12 ? '拉長' : l < 0.9 ? '縮短' : '中段' };
   }
+  return { mus, info, shoulderFrame };
+}
+
+function summarizeAnalysis(lift, pose, dem, q, mus, info, shoulderFrame, shoulderMoment, shoulderPhysical) {
+  const has = (d) => LIFTS[lift].dofs.includes(d);
   // 關節負擔
   const rom = {};
   if (has('hipExt') && deg(q.hipFlex) > ROM_HINTS.hipFlex) rom.hip = '髖屈曲接近模型提示線';
@@ -4614,6 +4665,44 @@ export function analyze(lift, P, e) {
     shoulderLong = { external: shoulderPhysical[2], muscle, constraint: shoulderPhysical[2] - muscle };
   }
   return { pose, dem, q, mus, joints, rom, forearmContactMoment, shoulderLong };
+}
+
+function analyzePose(lift, P, pose, forces) {
+  const { dem, shoulderMoment, shoulderPhysical } = limbDemands(lift, pose, forces);
+  const q = jointAngles(pose);
+  const { mus, info, shoulderFrame } = solveMuscles(lift, P, dem, q, shoulderPhysical);
+  return summarizeAnalysis(lift, pose, dem, q, mus, info, shoulderFrame, shoulderMoment, shoulderPhysical);
+}
+
+function checkBalance(lift, P, pose) {
+  if (BALANCE_LIFTS.has(lift) && pose.cop && pose.R.heel && pose.R.toe) {
+    const actual = (pose.cop[2] - footMidZ(pose)) * 100;
+    const target = Number(P.balanceCm) || 0;
+    if (Math.abs(actual - target) > 1) {
+      pose.warn.push(`重心設定 ${target.toFixed(1)} cm 無法達到，實際偏移 ${actual.toFixed(1)} cm（正值偏腳尖）`);
+    }
+  }
+}
+
+export function analyze(lift, P, e) {
+  const pose = solvePose(lift, P, e);
+  const forces = forcesOf(pose, P, lift);
+  checkBalance(lift, P, pose);
+  return analyzePose(lift, P, pose, forces);
+}
+
+// 預設以舊半身路徑產生對稱雙側輸入；傳入 pose 與 forces 可分析各側不同的幾何及外力。
+// side='mid' 為全身中線力，limbView 會將它均分給兩側。
+export function analyzeBilateral(lift, P, e, input = {}) {
+  if ((input.pose === undefined) !== (input.forces === undefined)) throw new Error('pose 與 forces 必須一起提供');
+  const pose = input.pose || solvePose(lift, P, e);
+  const rightForces = input.forces || forcesOf(pose, P, lift);
+  if (!pose.L) pose.L = mirrorPoints(pose.R);
+  const forces = input.forces || [...rightForces, ...rightForces.map((force) =>
+    ({ ...force, p: mirrorX(force.p), F: mirrorX(force.F), side: 'L' }))];
+  if (!input.pose) checkBalance(lift, P, pose);
+  const R = limbView(pose, forces, 'R'), L = limbView(pose, forces, 'L');
+  return { pose, forces, R: analyzePose(lift, P, R.pose, R.forces), L: analyzePose(lift, P, L.pose, L.forces) };
 }
 
 export function peakAnalysis(lift, P, n = 20) {
