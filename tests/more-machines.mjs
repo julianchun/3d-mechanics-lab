@@ -29,6 +29,34 @@ for (const body of bodies) withBody(body, () => {
     assert.ok(pose.ok && Math.abs(radius - 1.61) < 1e-6, `${body.heightM} m T 槓 e=${e} 圓弧`);
     assert.ok(Math.abs(pose.cop[2] - footMidZ(pose)) < 0.0015, `${body.heightM} m T 槓 e=${e} 足中段平衡`);
   }
+  const belt = defaultParams('beltsquat');
+  for (let i = 0; i <= 20; i++) {
+    const e = i / 20;
+    const res = analyze('beltsquat', belt, e);
+    const { pose } = res;
+    assert.ok(pose.ok, `${body.heightM} m 腰帶蹲 e=${e} 姿勢可達`);
+    assert.ok(pose.cop[2] >= pose.R.heel[2] - 1e-9 && pose.cop[2] <= pose.R.toe[2] + 1e-9,
+      `${body.heightM} m 腰帶蹲 e=${e} 壓力中心落在腳掌內`);
+    assert.ok(pose.contacts?.ok, `${body.heightM} m 腰帶蹲 e=${e} 接觸平衡`);
+    assert.equal(pose.support.hand[1], 0, `${body.heightM} m 腰帶蹲預設扶手不出力`);
+    assert.ok(!pose.warn.some((w) => w.includes('重心落在腳跟後方')), `${body.heightM} m 腰帶蹲無腳跟後方失衡`);
+  }
+  const beltBot = analyze('beltsquat', belt, 1);
+  const squatBot = analyze('squat', { ...defaultParams('squat'), barPos: 'high' }, 1);
+  assert.ok(beltBot.pose.phi < squatBot.pose.phi, `${body.heightM} m 腰帶蹲底點應比高槓深蹲直立`);
+
+  let prevFoot = Infinity, prevHand = -1, prevVasti = Infinity;
+  for (const handAssist of [0, 5, 10, 15, 20, 25]) {
+    const r = analyze('beltsquat', { ...belt, handAssist }, 1);
+    const { pose } = r;
+    const maxRes = Math.max(...pose.contacts.residual.F.map(Math.abs), ...pose.contacts.residual.M.map(Math.abs));
+    assert.ok(pose.ok && pose.contacts.ok && maxRes <= 1e-9, `${body.heightM} m 腰帶蹲扶手 ${handAssist} kg 平衡`);
+    assert.ok(pose.cop[2] >= pose.R.heel[2] - 1e-9 && pose.cop[2] <= pose.R.toe[2] + 1e-9,
+      `${body.heightM} m 腰帶蹲扶手 ${handAssist} kg 足底壓力中心`);
+    assert.ok(pose.support.hand[1] > prevHand && pose.support.foot[1] < prevFoot && r.mus.vasti.a < prevVasti,
+      `${body.heightM} m 腰帶蹲扶手 ${handAssist} kg 單調分攤`);
+    prevHand = pose.support.hand[1]; prevFoot = pose.support.foot[1]; prevVasti = r.mus.vasti.a;
+  }
 });
 
-console.log('新增器械握把軌跡、T 槓圓弧及三身材平衡 PASS');
+console.log('新增器械握把軌跡、腰帶深蹲平衡與扶手輔助、T 槓圓弧 PASS');
