@@ -1,6 +1,6 @@
 // 清單預設姿勢的生理合理性驗收；每條肌肉只比較主動活化 a，避免被動張力與顯示截斷掩蓋超載。
 import { CATALOG } from '../src/catalog.js';
-import { analyze, defaultParams, BODY, MUSCLE_GROUP_IDS } from '../src/biomech.js';
+import { analyze, defaultParams, footMidZ, BODY, MUSCLE_GROUP_IDS } from '../src/biomech.js';
 
 // 排名用畫面顯示的 s（主動活化加被動份額）；超載門檻只用未截斷的 a。
 // 文獻趨勢見 docs/research/references.md；同一肌肉的不同動作峰值不等於跨肌肉 EMG 百分比。
@@ -183,6 +183,12 @@ const KNOWN_ISSUES = [
     cause: '70/30 垂直份額下為滿足額狀面力矩平衡，雙腳相對骨盆側移（前腳內移約 2.3–4.0 cm）並搭配偏航平衡側向剪力 Fx，使頂點前腿髖外展需求達 39–61 N·m；頂點矢狀面伸髖／伸膝需求較小，故臀中肌暫居首位（底點與全程峰值仍由股四頭肌與臀大肌主導）',
     fix: '屬雙腳左右位置由額狀面平衡決定的模型假設結果；須待階段 3 加入軀幹側屈或改以實測足部位置與地面反力核對，不為改排名調整肌肉參數',
   })),
+  {
+    id: 'belt-squat', rule: 'model:footBalance', kind: '骨盆垂直負重幾何限制',
+    current: '預設 1.75 m 有 13/41 點偏離足中段超過 1 cm（最差偏腳跟 5.0 cm，仍落於腳掌內、距腳跟 ≥ 7.0 cm；1.5 m 為 18/41 點最差 7.1 cm，2.0 m 為 8/41 點最差 2.7 cm）',
+    cause: '60 kg 負重垂直懸掛於骨盆下方，深位（e ≥ 0.7）達小腿 45° 與深蹲通用軀幹 85°／髖屈 165° 解剖上限時，僅靠上半身前傾仍不足以將系統重心拉回足中段；模型尚未納入水平拉扶手力或前傾腰帶力線',
+    fix: '取得實機腰帶拉力傾角與扶手水平反力量測後建模，暫不以逐動作角度上限或改動手力湊平衡',
+  },
 ];
 const known = new Map(KNOWN_ISSUES.map((issue) => [`${issue.id}|${issue.rule}`, issue]));
 if (known.size !== KNOWN_ISSUES.length) throw new Error('KNOWN_ISSUES 有重複的動作與規則');
@@ -263,9 +269,14 @@ for (const c of CATALOG.filter((entry) => entry.lift)) {
   checked++;
 }
 const beltP = defaultParams('beltsquat');
-const beltOutside = Array.from({ length: N + 1 }, (_, i) => i / N).filter((e) =>
-  analyze('beltsquat', beltP, e).pose.warn.some((w) => w.includes('重心落在腳跟後方')));
-if (beltOutside.length) check('belt-squat', 'model:footBalance', `${beltOutside.length}/${N + 1} 點顯示腳跟後方失衡`);
+const beltRes = Array.from({ length: N + 1 }, (_, i) => analyze('beltsquat', beltP, i / N));
+const beltOutside = beltRes.filter(({ pose }) => pose.warn.some((w) => w.includes('重心落在腳跟後方')));
+const beltOffMid = beltRes.filter(({ pose }) => Math.abs(pose.cop[2] - footMidZ(pose)) > 0.01);
+if (beltOutside.length || beltOffMid.length) {
+  const worstCm = Math.max(...beltRes.map(({ pose }) => Math.abs(pose.cop[2] - footMidZ(pose)) * 100));
+  check('belt-squat', 'model:footBalance',
+    `${beltOffMid.length}/${N + 1} 點偏離足中段超過 1 cm（最大 ${worstCm.toFixed(1)} cm；${beltOutside.length}/${N + 1} 點出腳跟）`);
+}
 // 自體重量支撐力須承擔整體重量；輔助膝墊減少的是實際手部反力。
 for (const c of CATALOG.filter((item) => ['pushup', 'dips', 'pullup', 'assistpullup'].includes(item.lift))) {
   const P = { ...defaultParams(c.lift), ...c.set };

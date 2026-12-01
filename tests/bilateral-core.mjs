@@ -125,25 +125,42 @@ const balanced = (result, label) => {
     { F: [80, -100, 0], M: [0, 0, 0] });
   assert.ok(slipping.warnings.some((w) => w.includes('摩擦錐')), '超出摩擦錐應警告');
 
-  // 自訂法向／切向基底（dirs）：斜墊只受壓並與斜足板共同平衡。
-  const nPad = [0, 0, 1], fUp = [0, 1, 0], fTan = [0, 0, 1];
-  const tilted = solveContacts([
-    { p: [0.2, 0, 0], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
-    { p: [-0.2, 0, 0], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
-    { p: [0.2, 1, -0.5], dirs: [nPad], normal: nPad, bilateral: false },
-    { p: [-0.2, 1, -0.5], dirs: [nPad], normal: nPad, bilateral: false },
-  ], { F: [0, -200, -40], M: [-20, 0, 0] }, { horizontal: 'free' });
-  balanced(tilted, '斜墊與足板自訂基底');
-  near(tilted.forces[2].F[2], 10, '背墊正向受壓');
-  near(tilted.forces[0].F[1], 100, '足板法向');
-  const pullPad = solveContacts([
-    { p: [0.2, 0, 0], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
-    { p: [-0.2, 0, 0], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
-    { p: [0.2, 1, -0.5], dirs: [nPad], normal: nPad, bilateral: false },
-    { p: [-0.2, 1, -0.5], dirs: [nPad], normal: nPad, bilateral: false },
-  ], { F: [0, -200, 0], M: [40, 0, 0] }, { horizontal: 'free' });
-  assert.ok(pullPad.warnings.some((w) => w.includes('離地')), '單向背墊不可產生吸拉反力');
-  near(pullPad.forces[2].F[2], 0, '離墊背墊反力歸零');
+  // 自訂法向／切向基底（dirs）：使用真正傾斜（非座標軸方向）的背墊法向與斜足板法／切向共同平衡。
+  const plateRad = 15 * Math.PI / 180, padRad = 20 * Math.PI / 180;
+  const fUp = [0, Math.cos(plateRad), -Math.sin(plateRad)];
+  const fTan = [0, Math.sin(plateRad), Math.cos(plateRad)];
+  const nPad = [0, Math.sin(padRad), Math.cos(padRad)];
+  const footContacts = [
+    { p: [0.2, 0.1, 0.25], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
+    { p: [-0.2, 0.1, 0.25], dirs: [fUp, fTan], normal: fUp, mu: 0.5 },
+  ];
+  const padContacts = [
+    { p: [0.2, 1.0, -0.35], dirs: [nPad], normal: nPad, bilateral: false },
+    { p: [-0.2, 1.0, -0.35], dirs: [nPad], normal: nPad, bilateral: false },
+  ];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const wrenchFor = (fn, ft, nb) => {
+    const fFoot = add(mul(fUp, fn), mul(fTan, ft)), fPad = mul(nPad, nb);
+    const all = [
+      [footContacts[0].p, fFoot], [footContacts[1].p, fFoot],
+      [padContacts[0].p, fPad], [padContacts[1].p, fPad],
+    ];
+    return {
+      F: all.reduce((s, [, f]) => s.map((v, i) => v - f[i]), [0, 0, 0]),
+      M: all.reduce((s, [p, f]) => s.map((v, i) => v - cross(p, f)[i]), [0, 0, 0]),
+    };
+  };
+  const tilted = solveContacts([...footContacts, ...padContacts], wrenchFor(100, 20, 30), { horizontal: 'free' });
+  balanced(tilted, '真正傾斜的背墊與足板自訂基底');
+  near(dot3(tilted.forces[2].F, nPad), 30, '斜背墊正向受壓');
+  near(Math.hypot(...add(tilted.forces[2].F, mul(nPad, -30))), 0, '斜背墊無非零切向分量');
+  near(dot3(tilted.forces[0].F, fUp), 100, '斜足板法向');
+  near(dot3(tilted.forces[0].F, fTan), 20, '斜足板切向');
+  const pullPad = solveContacts([...footContacts, ...padContacts], wrenchFor(100, 10, -30), { horizontal: 'free' });
+  assert.ok(pullPad.warnings.some((w) => w.includes('離地')), '單向斜背墊不可產生吸拉反力');
+  near(Math.hypot(...pullPad.forces[2].F), 0, '離墊斜背墊反力歸零');
+  const slipFoot = solveContacts([...footContacts, ...padContacts], wrenchFor(100, 70, 30), { horizontal: 'free' });
+  assert.ok(slipFoot.warnings.some((w) => w.includes('摩擦錐')), '斜足板超出摩擦錐應警告');
 }
 
 console.log(`雙側架構 PASS：${selectable.length} 項 × 5 點，鏡像與接觸平衡殘差 ≤ ${TOL}`);
