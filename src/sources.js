@@ -5,7 +5,7 @@ import trendStatus from './trend-status.json' with { type: 'json' };
 // 所有動作共用的基礎模型假設
 export const COMMON_ASSUMPTIONS = [
   '準靜態力學平衡（不含加速度、慣性與爆發力效應）。',
-  '左右完全對稱（只計算右半身並鏡像，無法模擬單側動作或左右不對稱）。',
+  '雙側動作採左右對稱（計右半身鏡像）；單腿器械為單肢等效近似；分腿站姿分別求前後兩腿，軀幹維持左右對稱（無側屈與軸旋）。',
   '肌肉分配採最小化活化平方和之最佳化估計，不含疲勞、代謝累積與個人神經徵召差異。',
 ];
 
@@ -128,10 +128,39 @@ const REFS = {
   maeo2023triceps: { authors: 'Maeo S et al.', year: 2023, title: 'Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position', venue: 'Eur J Sport Sci, 23(7):1240–1250', url: 'https://pubmed.ncbi.nlm.nih.gov/35819335/', tag: 'PubMed 35819335' },
   kobayashi2026curl: { authors: 'Kobayashi Y et al.', year: 2026, title: 'Exercise-specific preferential hypertrophy of individual elbow flexor muscles after incline versus preacher dumbbell curl training', venue: 'J Sports Sci, 44(23):3288–3301', url: 'https://pubmed.ncbi.nlm.nih.gov/42829982/', tag: 'PubMed 42829982' },
   rep_ab3100: { authors: 'REP Fitness', year: null, title: 'AB-3100 Adjustable Weight Bench', venue: '原廠產品規格頁', url: 'https://hu.repfitness.com/products/ab-3100-adjustable-weight-bench', tag: '原廠規格' },
+  helme2022: { authors: 'Helme M, Emmonds S, Low C', year: 2022, title: 'Is the Rear Foot Elevated Split Squat Unilateral? An Investigation Into the Kinetic and Kinematic Demands', venue: 'J Strength Cond Res, 36(7):1781–1787', url: 'https://pubmed.ncbi.nlm.nih.gov/32796420/', tag: 'PubMed 32796420' },
+  arakawa2023: { authors: 'Arakawa H, Mori M, Tanimoto M', year: 2023, title: 'Greater Hip Moments in Rear-Foot-Elevated Split Squats Than in Conventional Back Squats With the Same Relative Intensity of Loads', venue: 'J Strength Cond Res, 37(5):1009–1016', url: 'https://pubmed.ncbi.nlm.nih.gov/36542838/', tag: 'PubMed 36542838' },
+  song2023: { authors: 'Song Q, Ma M, Liu H, Wei, Chen X', year: 2023, title: 'Effects of step lengths on biomechanical characteristics of lower extremity during split squat movement', venue: 'Front Bioeng Biotechnol, 11:1277493', url: 'https://pubmed.ncbi.nlm.nih.gov/38026855/', tag: 'PubMed 38026855' },
+  mausehund2019: { authors: 'Mausehund L, Skard AE, Krosshaug T', year: 2019, title: 'Muscle Activation in Unilateral Barbell Exercises: Implications for Strength Training and Rehabilitation', venue: 'J Strength Cond Res, 33(Suppl 1):S85–S94', url: 'https://pubmed.ncbi.nlm.nih.gov/29870422/', tag: 'PubMed 29870422' },
 };
 
 // 以清單 ID 為鍵的動作假設與參考文獻
 export const SOURCES = {
+  'split-squat': {
+    assumptions: [
+      '雙側分腿求解：右腿＝前腿（工作腿），左腿＝後腿，換邊僅鏡像畫面、數值不變。軀幹維持左右對稱（無側屈與軸旋）。',
+      '預設槓重 0.6× 體重（75 kg 身材為 45 kg）、前後站距 0.38× 身高、軀幹前傾 10°、前腳負重比例 70%，均為教學示範預設（未查證）；兩腳垂直力由姿勢重心與力矩平衡求出。',
+      '兩腳之間成對水平力 H（前腳受力向後、後腳受力向前為正）取使兩腿總肌肉成本 Σa²/pref 最小的值，受每隻腳摩擦錐 |水平力| ≤ μ·垂直力（μ = 0.5 估計、未查證）約束；三維偏航平衡另要求水平力沿兩腳接觸點連線。此封閉假設對前後腿髖膝力矩影響可達數倍。',
+    ],
+    refs: ['song2023', 'mausehund2019'],
+  },
+  'db-bulgarian-split-squat': {
+    assumptions: [
+      '雙側分腿求解：右腿＝前腿（工作腿），左腿＝後腿；雙手各持同重啞鈴（預設每顆 14 kg，共 28 kg，未查證），軀幹保持左右對稱。',
+      '後腳腳背置於 42 cm 平凳上（對照 IPF 平凳規範 42–45 cm、REP AB-3100 43 cm 與本專案臀推凳高 42 cm；單一機型未逐一校準）；預設站距 0.42× 身高、軀幹前傾 15°、前腳負重比例 70%（示範預設、未查證）。',
+      '因後腳接觸點高於地面，成對水平力 H 會對重心平衡產生俯仰力矩，模型以外層迭代求姿勢與最佳 H 一致（容差 1e-4 N），摩擦上限 μ = 0.5（估計、未查證）。Helme 2022 實測 5RM 槓鈴版本前腳平均垂直份額約 84.4%，僅作報告與驗證比對，未用來設預設值。',
+    ],
+    refs: ['helme2022', 'arakawa2023', 'mausehund2019', 'rep_ab3100'],
+  },
+  'db-static-lunge': {
+    assumptions: [
+      '雙側分腿求解：右腿＝前腿、左腿＝後腿，雙腳固定於原地上下蹲起；準靜態模型不含行走、前跨或反向弓步的減速／推蹬加速度。',
+      '雙手各持同重啞鈴（預設每顆 14 kg，共 28 kg）、前後站距 0.46× 身高（長於槓鈴分腿蹲的 0.38×）、軀幹前傾 10°、前腳負重比例 70%，均為教學示範預設（未查證）。',
+      '接觸力、摩擦錐上限 μ = 0.5（未查證）與成對水平力 H 最小努力封閉同槓鈴分腿蹲；與槓鈴分腿蹲的差異主要在於站距較長與負重改由雙手垂握於體側。',
+    ],
+    refs: ['song2023'],
+    trendNote: '固定位置弓步為準靜態較長站距啞鈴變式，尚無同負重同條件獨立實測；步長方向參考 Song 2023 分腿蹲研究。',
+  },
   'skull-crusher': { assumptions: ['平凳仰臥，EZ 槓由雙手共握；上臂後傾 10°、底點屈肘 110°、總重 20 kg 為教練示範假設。', '凳面支撐軀幹，不求手部與凳面的接觸力偶；三頭肌分配為模型估計。'], refs: [], noStudy: true },
   'db-overhead-ext': { assumptions: ['雙手握同一顆 14 kg 啞鈴，各側承擔一半；坐姿椅背、上臂位置與肩胛角為示範假設。', 'Maeo 等比較過頭與中立肩位的訓練適應，沒有提供本模型的三維力矩或動作軌跡。'], refs: ['maeo2023triceps', 'rep_ab3100'] },
   'cable-overhead-ext': { assumptions: ['背對低滑輪，前後腳以左右對稱等效支撐面近似；出繩口高 48 cm、距身體 85 cm 與配重 25 kg 為未查證示範值。', '2:1 滑輪比有同類可調滑輪柱原廠規格支持；繩索方向按握點與出繩口即時計算。'], refs: ['maeo2023triceps', 'lifefitness_crossover'] },
@@ -697,6 +726,9 @@ const LIFT_FALLBACK_ID = {
   preachercurl: 'preacher-curl', inclinedbcurl: 'incline-db-curl', dbfrontraise: 'db-front-raise',
   dbpullover: 'db-pullover', chestsupportedrow: 'chest-supported-row', cablepullthrough: 'cable-pull-through',
   goblet: 'goblet-squat',
+  splitsquat: 'split-squat',
+  bulgariansplitsquat: 'db-bulgarian-split-squat',
+  staticlunge: 'db-static-lunge',
 };
 
 export function getSourceInfo(lift, catalogId) {

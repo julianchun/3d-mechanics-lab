@@ -4521,19 +4521,24 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   const ankFY = BODY.ankleH;
 
   let ankRY, ankRZ, baseRearToeDir, baseRearFootUp;
+  const hOff = BODY.ankleH - 0.02;
   if (!isBulgarian) {
-    // 後腳腳掌前段著地、腳跟抬起；下蹲時腳跟抬高角度由 62° 增至 76°（示範幾何，未查證）
-    const alpha = rad(lerp(62, 76, e));
+    // 後腳以腳尖／前腳掌為支點著地（y=0，足骨架底緣 2 cm），腳跟抬起角隨下蹲由 48° 增至 66°（示範幾何，未查證）
+    const alpha = rad(lerp(48, 66, e));
     const sn = Math.sin(alpha), cs = Math.cos(alpha);
     baseRearToeDir = [0, -sn, cs];
     baseRearFootUp = [0, cs, sn];
-    const hOff = BODY.ankleH - 0.02;
-    ankRY = 0.02 + 0.14 * sn + hOff * cs;
-    ankRZ = zCopR - 0.14 * cs + hOff * sn;
+    ankRY = 0.02 + 0.19 * sn + hOff * cs;
+    ankRZ = zCopR - 0.19 * cs + hOff * sn;
   } else {
-    // 後腳腳背置於 42 cm 平凳上；踝中心位於凳面上方 6.5 cm、接觸點前方 5 cm（示範幾何，未查證）
-    ankRY = benchY + 0.065;
-    ankRZ = zCopR + 0.05;
+    // 後腳腳背貼於 42 cm 平凳上（腳掌相對水平約 15°、腳尖朝後），確保腳尖與腳跟全程高於凳面不穿透
+    const gamma = rad(165);
+    const sn = Math.sin(gamma), cs = Math.cos(gamma);
+    baseRearToeDir = [0, -sn, cs];
+    baseRearFootUp = [0, cs, sn];
+    const dToeY = -0.19 * sn - hOff * cs;
+    ankRY = benchY + Math.max(0.06, -dToeY + 0.025);
+    ankRZ = zCopR + 0.06;
   }
 
   // 三維偏航平衡（ΣM_y = 0）要求兩腳間成對水平力沿兩接觸點連線，故 Fx/H = Δx/Δz
@@ -4557,16 +4562,7 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     const legR = ik2(hipR, ankR, BODY.Lt, BODY.Ls, [0, 0, 1]);
     // 後膝朝地面方向彎曲（下偏前 pole 確保 1.5 m 保加利亞底點膝不向上翻轉）
     const legL = ik2(hipL, ankL, BODY.Lt, BODY.Ls, [0, -1, 0.25]);
-
-    let rToeDir = baseRearToeDir, rFootUp = baseRearFootUp;
-    if (isBulgarian) {
-      // 腳背貼凳，蹠屈角隨小腿轉動維持約 52° 且腳尖不穿透凳面
-      const su = norm(sub(legL.mid, ankL));
-      const beta = Math.atan2(su[2], su[1]);
-      const gamma = clamp(beta + rad(52), rad(115), rad(176));
-      rToeDir = [0, -Math.sin(gamma), Math.cos(gamma)];
-      rFootUp = [0, Math.cos(gamma), Math.sin(gamma)];
-    }
+    const rToeDir = baseRearToeDir, rFootUp = baseRearFootUp;
 
     const shR = toWorld(tf, dl);
     const shL = mirrorX(shR);
