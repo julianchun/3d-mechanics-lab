@@ -360,7 +360,7 @@ export class Rig {
     const body = pose.body || BODY;
     const heightScale = body.heightM / DEFAULT_BODY.heightM;
     const trunkScale = body.Ltr / DEFAULT_BODY.Ltr;
-    const { layers = {}, colors = {}, jointLoad = {}, rom = {}, liftSet = null, armLines = [] } = opt;
+    const { layers = {}, colors = {}, colorsL = null, jointLoad = {}, jointLoadL = null, rom = {}, romL = null, liftSet = null, armLines = [] } = opt;
     const showSkel = layers.skeleton !== false;
     for (const b of this.bones) {
       b.m.visible = showSkel;
@@ -405,9 +405,10 @@ export class Rig {
       const pa = attachPt(displayFrames?.R || F, at.a), pb = attachPt(displayFrames?.R || F, at.b);
       const la = attachPt(displayFrames?.L || F, at.a), lb = attachPt(displayFrames?.L || F, at.b);
       const [mr, ml] = this.muscles[m.id];
-      const c = colors[m.id];
+      const cR = colors[m.id];
+      const cL = colorsL ? colorsL[m.id] : cR;
       const inLift = !liftSet || liftSet.has(m.id);
-      for (const [mesh, A, Bp, active] of [[mr, pa, pb, true], [ml, mirror(la), mirror(lb), !pose.workSide]]) {
+      for (const [mesh, A, Bp, active, c] of [[mr, pa, pb, true, cR], [ml, mirror(la), mirror(lb), colorsL ? true : !pose.workSide, cL]]) {
         mesh.visible = layers.muscles !== false;
         place(mesh, A, Bp, at.r);
         if (c && inLift && active) { mesh.material.color.copy(c); mesh.material.opacity = 0.9; mesh.material.emissive?.setRGB(c.r * 0.08, c.g * 0.08, c.b * 0.08); }
@@ -418,16 +419,17 @@ export class Rig {
     const R = pose.R;
     const jp = { hip: R.hip, knee: R.knee, ankle: R.ankle, shoulder: R.shoulder, elbow: R.elbow, lumbar: add(pose.Pc, mul(pose.u, 0.05)) };
     for (const [k, arr] of Object.entries(this.loadMarks)) {
-      const v = jointLoad[k];
-      const show = layers.joints && v !== undefined;
       arr.forEach((g, i) => {
-        g.visible = !!show && !(pose.workSide && i === 1);
+        const v = i === 1 && jointLoadL ? jointLoadL[k] : jointLoad[k];
+        const sideRom = i === 1 && romL ? romL[k] : rom[k];
+        const show = layers.joints && v !== undefined;
+        g.visible = !!show && !(pose.workSide && !jointLoadL && i === 1);
         if (!g.visible) return;
         const footJoint = pose.visualLegs?.[i === 0 ? 'R' : 'L']?.[k];
         const p = footJoint ? (i === 0 ? footJoint : mirror(footJoint)) : (i === 0 ? jp[k] : mirror(jp[k]));
         g.position.copy(T(k === 'lumbar' ? add(p, mul(pose.f, -0.12)) : p));
         g.scale.setScalar(0.035 + 0.045 * v);
-        g.material.color.setHex(rom[k] ? 0xc026d3 : 0x0891b2);
+        g.material.color.setHex(sideRom ? 0xc026d3 : 0x0891b2);
         g.material.opacity = 0.18 + 0.3 * v;
       });
     }
@@ -448,8 +450,12 @@ export class Rig {
       const base = pose.supine ? R.hand : grf ? pose.cop : pose.bar;
       let top = [base[0], grf ? 0.75 : base[1] + 0.35, base[2]];
       let bot = [base[0], pose.supine ? base[1] - 0.25 : grf ? base[1] : 0, base[2]];
-      // 器械／滑輪：沿外力方向畫（pose.forceLine = { p, d }）
-      if (pose.forceLine) { const { p, d } = pose.forceLine; top = add(p, mul(d, -0.45)); bot = add(p, mul(d, 0.45)); }
+      // 器械／滑輪：沿外力方向畫（pose.forceLine = { p, d }）；分腿站姿地面反力從腳底向上畫
+      if (pose.forceLine) {
+        const { p, d } = pose.forceLine;
+        if (pose.contacts) { bot = p; top = add(p, mul(d, 1.05)); }
+        else { top = add(p, mul(d, -0.45)); bot = add(p, mul(d, 0.45)); }
+      }
       this.forceLine.geometry.setFromPoints([T(top), T(bot)]);
     }
   }

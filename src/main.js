@@ -409,6 +409,7 @@ function fmtVal(p, v) {
   if (p.fmt === 'dec2') return Number(v).toFixed(2);
   if (p.unit) return v + p.unit;
   if (p.key === 'grip') return v.toFixed(2) + '×';
+  if (p.key === 'stride') return `${v.toFixed(2)}× 身高`;
   if (p.key === 'dom') return v < 0.4 ? p.left : v > 0.6 ? p.right : '均衡';
   return Math.round(v * 100) + '%';
 }
@@ -430,6 +431,8 @@ const CAM_HINTS = {
 };
 
 function paramHint(p, v) {
+  if (p.key === 'frontShare') return '預設 70% 為教學示範（未查證）；姿勢調整重心位置達成此垂直份額，兩腳水平力依最小肌肉努力封閉估計（μ = 0.5）。';
+  if (p.key === 'stride') return '前後腳接觸點水平距相對身高比例；站距越長，前腿髖伸比例通常上升。';
   if (p.key === 'arch') return '對應教練原則 P4 的胸廓擴張提示：這裡只模擬胸骨抬高與槓行程，不量呼吸或真實胸廓擴張；0° 保留原姿勢。';
   if (p.key === 'flareMode') return '前臂近垂直模式按握距與觸點求底部肘位；手動模式保留原有手肘角度。';
   if (p.key === 'flare' && P().flareMode === 'vertical') return '目前由握距與觸點求肘位；切回手動模式才使用此角度。';
@@ -723,7 +726,7 @@ function renderPanel() {
   const box = $('#panel'); box.innerHTML = ''; dataBox = null;
   renderLifts();
   if (LIFTS[state.lift].unilateral) box.append(el('div', { class: 'side-switch' },
-    el('span', {}, '工作腿'),
+    el('span', {}, LIFTS[state.lift].unilateral.mode === 'split' ? '前腿（工作腿）' : '工作腿'),
     ...[['R', '右腿'], ['L', '左腿']].map(([side, name]) => el('button', {
       class: 'chip sm' + (state.displaySide === side ? ' on' : ''),
       onclick: () => { state.displaySide = side; persist(); renderPanel(); },
@@ -771,30 +774,42 @@ function frame(now) {
 
   const fineSet = new Set(liftMuscles(lift).map((m) => m.id));
   const set = new Set(visibleMuscleIds(lift));
+  const isSplit = LIFTS[lift].unilateral?.mode === 'split';
   const vA = muscleValues(res, peakA);
+  const vAL = isSplit && res.L ? muscleValues(res.L, peakA?.L) : null;
   const vB = resB ? muscleValues(resB, peakB) : null;
+  const vBL = isSplit && resB?.L ? muscleValues(resB.L, peakB?.L) : null;
   const vBase = base ? muscleValues(base, peakBase) : null;
+  const vBaseL = isSplit && base?.L ? muscleValues(base.L, peakBase?.L) : null;
   // 用整個動作的峰值當固定尺度（不再每一幀重新縮放，避免頂點附近小數值被放大成滿色）
   let maxV = 1e-6;
-  const pkVals = [muscleValues(null, getPeak(lift, params))];
-  if (side) pkVals.push(muscleValues(null, getPeak(lift, state.ab.B.params)));
-  for (const id of set) for (const v of [vA, vB, ...pkVals]) if (v) maxV = Math.max(maxV, v[id] || 0);
+  const pkAllA = getPeak(lift, params);
+  const pkVals = [muscleValues(null, pkAllA)];
+  if (isSplit && pkAllA.L) pkVals.push(muscleValues(null, pkAllA.L));
+  if (side) {
+    const pkAllB = getPeak(lift, state.ab.B.params);
+    pkVals.push(muscleValues(null, pkAllB));
+    if (isSplit && pkAllB.L) pkVals.push(muscleValues(null, pkAllB.L));
+  }
+  for (const id of set) for (const v of [vA, vAL, vB, vBL, ...pkVals]) if (v) maxV = Math.max(maxV, v[id] || 0);
 
-  const colorsFor = (v) => {
+  const colorsFor = (v, vb = vBase) => {
     const c = {};
     for (const id of fineSet) {
       const key = state.muscleView === 'detail' ? id : MUSCLE_BY_ID[id].group || id;
-      if (state.diff && vBase && state.colorMode !== 'length') {
-        const ref = Math.max(vBase[key] || 0, 0.15 * Math.max(...[...set].map((k) => vBase[k] || 0)));
-        c[id] = diffColor(((v[key] || 0) - (vBase[key] || 0)) / (ref || 1));
+      if (state.diff && vb && state.colorMode !== 'length') {
+        const ref = Math.max(vb[key] || 0, 0.15 * Math.max(...[...set].map((k) => vb[k] || 0)));
+        c[id] = diffColor(((v[key] || 0) - (vb[key] || 0)) / (ref || 1));
       } else if (state.colorMode === 'length') c[id] = lengthColor(v[key]);
       else c[id] = heatColor((v[key] || 0) / maxV);
     }
     return c;
   };
-  const jointNorm = (r, pk) => {
+  const jointNorm = (r, pk, sideKey = null) => {
     const src = pk ? pk.joints : r.joints;
-    const m = Math.max(1e-6, ...Object.values(getPeak(lift, r === resB ? state.ab.B.params : params).joints));
+    const pkRef = getPeak(lift, r === resB || r === resB?.L ? state.ab.B.params : params);
+    const allJoints = [...Object.values(pkRef.joints), ...(pkRef.L ? Object.values(pkRef.L.joints) : [])];
+    const m = Math.max(1e-6, ...allJoints);
     return Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v / m]));
   };
   const armLines = (r) => {
@@ -830,7 +845,9 @@ function frame(now) {
   rigA.group.position.x = offA; ghost.group.position.x = offA; benchGroup.position.x = offA;
   const aLinesA = armLines(res);
   rigA.update(res.pose, {
-    layers: state.layers, colors: colorsFor(vA), jointLoad: jointNorm(res, peakA), rom: res.rom, liftSet: fineSet,
+    layers: state.layers, colors: colorsFor(vA, vBase), colorsL: vAL ? colorsFor(vAL, vBaseL) : null,
+    jointLoad: jointNorm(res, peakA), jointLoadL: isSplit && res.L ? jointNorm(res.L, peakA?.L) : null,
+    rom: res.rom, romL: isSplit && res.L ? res.L.rom : null, liftSet: fineSet,
     armLines: aLinesA.map((x) => [x[1], x[2]]),
   });
   ghost.setVisible(!!(state.layers.overlay && base));
@@ -844,7 +861,9 @@ function frame(now) {
     updateProps(propsB, resB.pose);
     rigB.group.position.x = 0.85; benchB.position.x = 0.85; propsB.position.x = 0.85;
     rigB.update(resB.pose, {
-      layers: state.layers, colors: colorsFor(vB), jointLoad: jointNorm(resB, peakB), rom: resB.rom, liftSet: fineSet,
+      layers: state.layers, colors: colorsFor(vB, vBase), colorsL: vBL ? colorsFor(vBL, vBaseL) : null,
+      jointLoad: jointNorm(resB, peakB), jointLoadL: isSplit && resB.L ? jointNorm(resB.L, peakB?.L) : null,
+      rom: resB.rom, romL: isSplit && resB.L ? resB.L.rom : null, liftSet: fineSet,
       armLines: armLines(resB).map((x) => [x[1], x[2]]),
     });
   }
@@ -948,18 +967,47 @@ function updateData(force) {
   if (LIFTS[state.lift].unilateral) {
     const working = state.displaySide === 'R' ? '右腿' : '左腿';
     const resting = state.displaySide === 'R' ? '左腿' : '右腿';
-    const joints = peakA ? peakA.joints : res.joints;
-    box.append(el('div', { class: 'sec' }, '左右負荷'),
-      el('div', { class: 'side-columns' },
-        el('div', { class: 'side-card active' },
-          el('b', {}, `${working}・工作側`),
-          el('span', {}, '模型肌肉需求：顯示於下方'),
-          ...Object.entries(joints).map(([k, v]) => el('span', {}, `${JOINT_NAMES[k]}力矩 ${v.toFixed(1)} N·m`))),
-        el('div', { class: 'side-card idle' },
-          el('b', {}, `${resting}・對側`), el('span', {}, '不出力'), el('span', {}, '不接觸器械負重'))));
+    const jointsF = peakA ? peakA.joints : res.joints;
+    if (LIFTS[state.lift].unilateral.mode === 'split' && res.contacts && res.L) {
+      const ct = res.contacts;
+      const fyF = ct.front.F[1], fyR = ct.rear.F[1];
+      const pctF = Math.round(ct.frontShareActual * 100), pctR = 100 - pctF;
+      const jointsR = peakA?.L ? peakA.L.joints : res.L.joints;
+      const musF = peakA ? peakA.mus : res.R.mus;
+      const musR = peakA?.L ? peakA.L.mus : res.L.mus;
+      const topNames = (mus) => [...set].sort((a, b) => (mus[b]?.s || 0) - (mus[a]?.s || 0)).slice(0, 3)
+        .map((id) => `${MUSCLE_BY_ID[id].name.replace(/（.*）/, '')} ${Math.round(((mus[id]?.s || 0) / maxV) * 100)}%`).join('・');
+      box.append(el('div', { class: 'sec' }, '前後腳接觸反力（目前這一幀）'),
+        el('div', { class: 'contact-summary' },
+          el('div', {}, `前腳負重 ${pctF}%（垂直反力 ${fyF.toFixed(0)} N）｜後腳負重 ${pctR}%（${fyR.toFixed(0)} N）`),
+          el('div', {}, `兩腳前後互推力 ${ct.H.toFixed(0)} N${ct.hitFrictionBound ? '（達摩擦上限 μ=0.5）' : ''}`),
+          el('span', { class: 'muted' }, '水平互推力由總肌肉努力最小化估計，受摩擦上限 μ = 0.5 約束（估計、未查證）。')));
+      box.append(el('div', { class: 'sec' }, `前腿／後腿負荷（${state.peak ? '整個動作峰值' : '目前這一幀'}）`),
+        el('div', { class: 'side-columns' },
+          el('div', { class: 'side-card active' },
+            el('b', {}, `${working}・前腿`),
+            ...['hip', 'knee', 'ankle', 'lumbar'].filter((k) => jointsF[k] !== undefined)
+              .map((k) => el('span', {}, `${JOINT_NAMES[k]}力矩 ${jointsF[k].toFixed(1)} N·m`)),
+            el('span', { class: 'muted' }, `主要：${topNames(musF)}`)),
+          el('div', { class: 'side-card rear' },
+            el('b', {}, `${resting}・後腿`),
+            ...['hip', 'knee', 'ankle'].filter((k) => jointsR[k] !== undefined)
+              .map((k) => el('span', {}, `${JOINT_NAMES[k]}力矩 ${jointsR[k].toFixed(1)} N·m`)),
+            el('span', { class: 'muted' }, `主要：${topNames(musR)}`))));
+    } else {
+      box.append(el('div', { class: 'sec' }, '左右負荷'),
+        el('div', { class: 'side-columns' },
+          el('div', { class: 'side-card active' },
+            el('b', {}, `${working}・工作側`),
+            el('span', {}, '模型肌肉需求：顯示於下方'),
+            ...Object.entries(jointsF).map(([k, v]) => el('span', {}, `${JOINT_NAMES[k]}力矩 ${v.toFixed(1)} N·m`))),
+          el('div', { class: 'side-card idle' },
+            el('b', {}, `${resting}・對側`), el('span', {}, '不出力'), el('span', {}, '不接觸器械負重'))));
+    }
   }
   const showDiff = state.diff && vBase;
-  box.append(el('div', { class: 'sec' }, `肌肉相對負荷（模型活化＋被動張力，${state.peak ? '整個動作峰值' : '目前這一幀'}；100%＝整個動作中最高的那一刻）`));
+  const musHead = LIFTS[state.lift].unilateral?.mode === 'split' ? '前腿肌肉相對負荷' : '肌肉相對負荷';
+  box.append(el('div', { class: 'sec' }, `${musHead}（模型活化＋被動張力，${state.peak ? '整個動作峰值' : '目前這一幀'}；100%＝整個動作中最高的那一刻）`));
   box.append(el('div', { class: 'legendrow' }, el('span', {}, el('i', { style: 'background:#f28c28' }), '主動'), el('span', {}, el('i', { style: 'background:#a78bfa' }), '被動（拉伸）')));
   const list = el('div', { class: 'mlist', style: 'margin-top:8px' });
   const ids = [...set].sort((a, b) => (src[b].s) - (src[a].s));

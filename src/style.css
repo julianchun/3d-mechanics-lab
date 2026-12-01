@@ -81,7 +81,9 @@ nav#tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 .side-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .side-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
 .side-card.active { border-color: #d97706; }
+.side-card.rear { border-color: #0891b2; background: #f8fafc; }
 .side-card.idle { color: var(--muted); background: #e5e7eb; }
+.contact-summary { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fffbeb; font-size: 12px; margin-bottom: 8px; }
 .tag.long { color: #16a34a; } .tag.short { color: #2563eb; }
 .toggle { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
