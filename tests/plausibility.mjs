@@ -184,6 +184,14 @@ const KNOWN_ISSUES = [
     cause: 'Murray 1995 大體力臂只涵蓋兩標本與部分角度；同負重的肘肩力矩、握持力偶與肌力上限尚未驗證',
     fix: '取得同條件的前臂肌肉能力、肌電及接觸偶矩後核對；暫不調 F 或設定動作特例',
   }))),
+  ...['split-squat', 'db-bulgarian-split-squat'].map((id) => ({
+    id, rule: 'topRank:notFirstGmed', kind: '分腿站姿額狀面平衡假設',
+    current: id === 'split-squat'
+      ? '頂點（e=0）前腿第一名為臀中肌（s 約 0.45，高於股四頭肌 0.32）'
+      : '頂點（e=0）前腿第一名為臀中肌（s 約 0.31，高於膕繩肌 0.24）',
+    cause: '70/30 垂直份額下為滿足額狀面力矩平衡，雙腳相對骨盆側移（前腳內移約 2.3–4.0 cm）並搭配偏航平衡側向剪力 Fx，使頂點前腿髖外展需求達 39–61 N·m；頂點矢狀面伸髖／伸膝需求較小，故臀中肌暫居首位（底點與全程峰值仍由股四頭肌與臀大肌主導）',
+    fix: '屬雙腳左右位置由額狀面平衡決定的模型假設結果；須待階段 3 加入軀幹側屈或改以實測足部位置與地面反力核對，不為改排名調整肌肉參數',
+  })),
 ];
 const known = new Map(KNOWN_ISSUES.map((issue) => [`${issue.id}|${issue.rule}`, issue]));
 if (known.size !== KNOWN_ISSUES.length) throw new Error('KNOWN_ISSUES 有重複的動作與規則');
@@ -317,6 +325,16 @@ const lowPad = analyze('backext', { ...padBase, padHeight: -6 }, 0.5).dem;
 const highPad = analyze('backext', { ...padBase, padHeight: 6 }, 0.5).dem;
 if (Math.abs(lowPad.hipExt - highPad.hipExt) < 1e-6 && Math.abs(lowPad.trunkExt - highPad.trunkExt) < 1e-6) {
   check('back-extension', 'model:padHeight', '墊高 ±6 cm 時 hipExt 與 trunkExt 需求不變；只影響肌肉長度與畫面');
+}
+
+// 分腿站姿頂點（e=0）前腿肌肉排名檢查：若額狀面平衡假設使臀中肌居頂點首位，列入 KNOWN_ISSUES 追蹤。
+for (const c of CATALOG.filter((item) => ['split-squat', 'db-bulgarian-split-squat', 'db-static-lunge'].includes(item.id))) {
+  const P = { ...defaultParams(c.lift), ...c.set };
+  const topMus = analyze(c.lift, P, 0).mus;
+  const topRanked = MUSCLE_GROUP_IDS.filter((id) => topMus[id]).map((id) => [id, topMus[id].s]).sort((a, b) => b[1] - a[1]);
+  if (topRanked[0]?.[0] === 'gmed') {
+    check(c.id, 'topRank:notFirstGmed', `頂點（e=0）前腿第一名為 gmed（${topRanked[0][1].toFixed(2)}），第二名 ${topRanked[1][0]}（${topRanked[1][1].toFixed(2)}）`);
+  }
 }
 for (const issue of KNOWN_ISSUES) {
   if (!catalogIds.has(issue.id) || (issue.rule.startsWith('rank:') && !declaredRules.has(`${issue.id}|${issue.rule}`))) {

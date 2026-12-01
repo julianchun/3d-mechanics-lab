@@ -4777,14 +4777,14 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     }
   }
 
-  // 下蹲底點：確保後膝中心高於地面 ≥ 6.5 cm（依身高縮放），避免穿地
+  // 下蹲底點：確保前後膝中心皆高於地面 ≥ 6.5 cm（依身高縮放），避免穿地
   const kneeClearY = 0.065 * heightScale;
   const targetDrop = lerp(0.18, 0.36, P.depth) * heightScale;
   let yBot = Math.max(BODY.ankleH + 0.18 * heightScale, yTop - targetDrop);
   const botClear = (y) => {
     const pm = solveAtY(y);
     if (!pm._reachOk || !pm._newtonOk) return -1;
-    return pm.L.knee[1] - kneeClearY;
+    return Math.min(pm.L.knee[1], pm.R.knee[1]) - kneeClearY;
   };
   const fBot = botClear(yBot);
   if (fBot < 0) {
@@ -4797,11 +4797,14 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   }
 
   const pose = solveAtY(lerp(yTop, yBot, e));
+  const kneeFloorOk = pose.L.knee[1] >= 0.05 && pose.R.knee[1] >= 0.05;
+  if (!kneeFloorOk) pose.ok = false;
   if (!pose.ok) {
     if (!pose._newtonOk) pose.conflict = '重心與前後腳負重比例無法同時平衡，請調整站距、前傾或前腳負重比例';
     else if (!pose._reachOk) pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
     else if (!pose._rearKneeLatOk) pose.conflict = '後膝左右偏移超出合理範圍，請調整站距、前傾或前腳負重比例';
     else if (!pose._benchClear) pose.conflict = '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
+    else if (!kneeFloorOk) pose.conflict = '膝蓋高度過低貼近地面，請減小下蹲深度或調整站距與前腳負重比例';
     else pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
   }
   pose.visualLegs = { R: pose.R, L: mirrorPoints(pose.L) };
@@ -5029,20 +5032,25 @@ function solveSplitHAtE(lift, P, e, hMax, initH = 0) {
       if ((brRLo < 0 && r > 0) || (brRLo > 0 && r < 0)) { brHi = H; brRHi = r; }
       else { brLo = H; brRLo = r; }
     }
-    // 優先使用割線法加速；若超出變號區間或退化則改用二分法或阻尼不動點
+    // 優先使用方向正確的割線法加速；若斜率反號或超出範圍，改探測邊界建立必含根的變號區間（介值定理保證收斂）
     let cand = nextH;
-    if (prevH !== null && Math.abs(r - prevR) > 1e-12) {
+    if (brLo !== null) {
+      let sec = NaN;
+      if (prevH !== null && Math.abs(r - prevR) > 1e-12) sec = H - r * (H - prevH) / (r - prevR);
+      cand = Number.isFinite(sec) && sec > brLo + 0.05 * (brHi - brLo) && sec < brHi - 0.05 * (brHi - brLo)
+        ? sec
+        : 0.5 * (brLo + brHi);
+    } else if (prevH !== null && Math.abs(r - prevR) > 1e-12) {
       const sec = H - r * (H - prevH) / (r - prevR);
-      if (Number.isFinite(sec) && sec >= -hMax && sec <= hMax &&
-        (brLo === null || (sec > brLo && sec < brHi))) {
+      const sameDir = (sec - H) * r > 0;
+      if (Number.isFinite(sec) && sameDir && sec >= -hMax && sec <= hMax) {
         cand = sec;
-      } else if (brLo !== null) {
-        cand = 0.5 * (brLo + brHi);
+      } else if (outer >= 2) {
+        // 割線指往反方向或撞牆：直接探測 r 方向的摩擦邊界，必然直接命中邊界不動點或建立變號區間
+        cand = r < 0 ? -hMax : hMax;
       } else {
-        cand = 0.5 * (H + nextH);
+        cand = nextH;
       }
-    } else if (brLo !== null) {
-      cand = 0.5 * (brLo + brHi);
     }
     prevH = H; prevR = r;
     H = clamp(cand, -hMax, hMax);
@@ -5157,6 +5165,13 @@ export function solveSplitHExact(lift, P, e) {
   if (LIFTS[lift]?.unilateral?.mode !== 'split') throw new Error(`${lift} 不是分腿站姿動作`);
   const bi = solveSplitStance(lift, P, e, { exact: true });
   return { ...bi.R, pose: bi.pose, R: bi.R, L: bi.L, forces: bi.forces, contacts: bi.pose.contacts };
+}
+
+// 供測試在給定最終姿勢上直接重解最佳 H 並查核 H±δ 局部最優性，驗證外層迭代不動點一致
+export function reoptimizeSplitHOnPose(lift, P, pose, hMax, hTol = 1e-5) {
+  if (LIFTS[lift]?.unilateral?.mode !== 'split') throw new Error(`${lift} 不是分腿站姿動作`);
+  const costAt = prepareSplitCost(lift, P, pose);
+  return { ...minimizeSplitHOnPose(lift, P, pose, hMax, hTol), costAt };
 }
 
 export function solvePose(lift, P, e) {

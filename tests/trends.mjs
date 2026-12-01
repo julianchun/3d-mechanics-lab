@@ -873,7 +873,7 @@ const CHECKS = [
     ids: ['split-squat'],
     exercise: '槓鈴分腿蹲（步長）',
     compare: '短站距（0.30× 身高）vs 長站距（0.48× 身高）— 前腿峰值膝伸力矩',
-    ref: 'Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，步長由短至長使膝伸峰值力矩下降 p = 0.002）',
+    ref: 'Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，四種步長 50%–120% 腿長整體使膝伸峰值力矩隨步長增加而下降 p = 0.002；註：全文中 70% 腿長顯著高於 50%，並非全程單調）',
     evidence: 'direct',
     expected: '短站距 > 長站距',
     run() {
@@ -886,7 +886,7 @@ const CHECKS = [
     ids: ['db-bulgarian-split-squat', 'squat-high'],
     exercise: '保加利亞分腿蹲 vs 高槓深蹲',
     compare: '啞鈴保加利亞分腿蹲 vs 高槓背蹲 — 底點前腿髖外展力矩需求',
-    ref: 'Arakawa et al. 2023（PMID 36542838；8 名男性 10RM，後腳抬高分腿蹲底點髖外展力矩顯著大於背蹲；模型以示範啞鈴負重與預設前腳 70% 比對方向）',
+    ref: 'Arakawa et al. 2023（PMID 36542838；8 名男性 10RM，後腳抬高分腿蹲底點髖外展力矩顯著大於背蹲；模型以示範啞鈴負重與預設前腳 70% 比對方向；註：結果依賴「雙腳左右位置由額狀面力矩平衡決定」假設，且同研究報告的髖伸力矩方向與本模型示範預設相反）',
     evidence: 'indirect',
     expected: '保加利亞分腿蹲 > 高槓深蹲',
     run() {
