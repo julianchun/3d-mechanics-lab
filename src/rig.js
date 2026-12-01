@@ -230,10 +230,14 @@ export class Rig {
         const g = new THREE.Mesh(SPH, new THREE.MeshBasicMaterial({ visible: false }));
         g.userData.joint = k; g.scale.setScalar(0.09); this.group.add(g); this.pickers.push(g);
       }
-      // 力線
+      // 力線（分腿站姿另繪後腳反力線）
       const lineMat = new THREE.LineBasicMaterial({ color: 0xd97706 });
       this.forceLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lineMat);
       this.group.add(this.forceLine);
+      const rearLineMat = new THREE.LineBasicMaterial({ color: 0x0284c7 });
+      this.forceLineRear = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rearLineMat);
+      this.forceLineRear.visible = false;
+      this.group.add(this.forceLineRear);
       this.armLines = [];
       for (let i = 0; i < 5; i++) {
         const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
@@ -457,6 +461,13 @@ export class Rig {
         else { top = add(p, mul(d, -0.45)); bot = add(p, mul(d, 0.45)); }
       }
       this.forceLine.geometry.setFromPoints([T(top), T(bot)]);
+    }
+    this.forceLineRear.visible = !!fl && !!pose.forceLineRear;
+    if (this.forceLineRear.visible) {
+      const { p, d } = pose.forceLineRear;
+      const fs = pose.contacts?.frontShareActual ?? 0.7;
+      const rLen = Math.max(0.35, Math.min(1.05, 1.05 * ((1 - fs) / Math.max(0.25, fs))));
+      this.forceLineRear.geometry.setFromPoints([T(p), T(add(p, mul(d, rLen)))]);
     }
   }
 }

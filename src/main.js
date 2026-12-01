@@ -462,7 +462,12 @@ function setParam(p, raw, input) {
   const old = params[p.key];
   const v = p.type === 'select' ? raw : +raw;
   params[p.key] = v;
-  const err = validate(state.lift, params);
+  let err = null;
+  try {
+    err = validate(state.lift, params);
+  } catch (ex) {
+    err = ex?.message || '力學求解無法收斂，請調整參數';
+  }
   if (err) {
     params[p.key] = old;
     if (input) input.value = old;
@@ -488,8 +493,24 @@ function paramControl(p) {
       hint ? el('div', { class: 'param-hint' }, hint) : null);
   }
   const input = el('input', { type: 'range', min: p.min, max: p.max, step: p.step, value: v });
-  input.addEventListener('input', () => { if (setParam(p, input.value, input)) valEl.textContent = fmtVal(p, P()[p.key]); });
-  input.addEventListener('dblclick', () => { P()[p.key] = p.def; input.value = p.def; valEl.textContent = fmtVal(p, p.def); });
+  // 滑桿拖動節流（60 ms 前緣＋後緣）：單次點擊或鍵盤調整立即生效，快速連續拖動不重覆堵塞主執行緒
+  let lastApply = 0, throttleTimer = null;
+  const applyInput = () => {
+    clearTimeout(throttleTimer); throttleTimer = null;
+    lastApply = performance.now();
+    if (setParam(p, input.value, input)) valEl.textContent = fmtVal(p, P()[p.key]);
+    else valEl.textContent = fmtVal(p, P()[p.key]);
+  };
+  input.addEventListener('input', () => {
+    const dt = performance.now() - lastApply;
+    if (dt >= 60) applyInput();
+    else if (!throttleTimer) throttleTimer = setTimeout(applyInput, 60 - dt);
+  });
+  input.addEventListener('change', applyInput);
+  input.addEventListener('dblclick', () => {
+    clearTimeout(throttleTimer); throttleTimer = null;
+    if (setParam(p, p.def, input)) { input.value = p.def; valEl.textContent = fmtVal(p, p.def); }
+  });
   return el('div', { class: 'ctl' },
     el('div', { class: 'hd' }, el('span', {}, p.label), valEl),
     input,
@@ -599,7 +620,13 @@ function curveSection() {
   const key = curveMode + state.muscleView + pkey(state.lift, P());
   if (key !== curveKey || !curveWrap) {
     const L = LIFTS[state.lift];
-    const data = sampleCurve(pkey(state.lift, P()), state.lift, P(), analyze);
+    const isSplit = L.unilateral?.mode === 'split';
+    let data;
+    try {
+      data = sampleCurve(pkey(state.lift, P()), state.lift, P(), analyze);
+    } catch (err) {
+      return el('div', { class: 'note' }, `全行程曲線暫時無法計算：${err?.message || '求解失敗'}`);
+    }
     curveChart = buildCurve({
       mode: curveMode, data, lift: state.lift, L, jointNames: JOINT_NAMES,
       muscleName: (id) => MUSCLE_SHORT[id] || MUSCLE_BY_ID[id].name.replace(/（.*）/, ''),
@@ -607,8 +634,10 @@ function curveSection() {
       liftSet: new Set(visibleMuscleIds(state.lift)),
     });
     curveWrap = el('div', {},
-      el('div', { class: 'sec' }, '整個動作的變化（100%＝整個動作中最高的那一刻；圓點＝目前位置）'),
-      el('div', { class: 'row' }, [['joints', '關節力矩（物理）'], ['muscles', '主要肌肉（估計）']].map(([k, n]) => el('button', {
+      el('div', { class: 'sec' }, isSplit
+        ? '前腿整個動作的變化（100%＝前腿最高的那一刻；圓點＝目前位置）'
+        : '整個動作的變化（100%＝整個動作中最高的那一刻；圓點＝目前位置）'),
+      el('div', { class: 'row' }, [['joints', isSplit ? '前腿關節力矩（物理）' : '關節力矩（物理）'], ['muscles', isSplit ? '前腿主要肌肉（估計）' : '主要肌肉（估計）']].map(([k, n]) => el('button', {
         class: 'chip sm' + (curveMode === k ? ' on' : ''), onclick: () => { curveMode = k; updateData(true); },
       }, n))),
       curveChart.el);
@@ -757,126 +786,135 @@ function muscleValues(res, peak) {
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (state.playing) { state.t = (state.t + (dt * state.speed) / 3.2) % 1; scrub.value = state.t; }
-  const lift = state.lift;
-  const e = easeE(state.t);
-  const params = P();
-  const res = analyze(lift, params, e);
-  const needBase = state.diff || state.layers.overlay;
-  const bParams = baselineParams();
-  const base = needBase ? analyze(lift, bParams, e) : null;
-  const side = state.ab.side && state.ab.B;
-  const resB = side ? analyze(lift, state.ab.B.params, e) : null;
-  const peakA = state.peak ? getPeak(lift, params) : null;
-  const peakBase = state.peak && state.diff ? getPeak(lift, bParams) : null;
-  const peakB = state.peak && side ? getPeak(lift, state.ab.B.params) : null;
+  try {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.playing) { state.t = (state.t + (dt * state.speed) / 3.2) % 1; scrub.value = state.t; }
+    const lift = state.lift;
+    const e = easeE(state.t);
+    const params = P();
+    const res = analyze(lift, params, e);
+    const needBase = state.diff || state.layers.overlay;
+    const bParams = baselineParams();
+    const base = needBase ? analyze(lift, bParams, e) : null;
+    const side = state.ab.side && state.ab.B;
+    const resB = side ? analyze(lift, state.ab.B.params, e) : null;
+    const peakA = state.peak ? getPeak(lift, params) : null;
+    const peakBase = state.peak && state.diff ? getPeak(lift, bParams) : null;
+    const peakB = state.peak && side ? getPeak(lift, state.ab.B.params) : null;
 
-  const fineSet = new Set(liftMuscles(lift).map((m) => m.id));
-  const set = new Set(visibleMuscleIds(lift));
-  const isSplit = LIFTS[lift].unilateral?.mode === 'split';
-  const vA = muscleValues(res, peakA);
-  const vAL = isSplit && res.L ? muscleValues(res.L, peakA?.L) : null;
-  const vB = resB ? muscleValues(resB, peakB) : null;
-  const vBL = isSplit && resB?.L ? muscleValues(resB.L, peakB?.L) : null;
-  const vBase = base ? muscleValues(base, peakBase) : null;
-  const vBaseL = isSplit && base?.L ? muscleValues(base.L, peakBase?.L) : null;
-  // 用整個動作的峰值當固定尺度（不再每一幀重新縮放，避免頂點附近小數值被放大成滿色）
-  let maxV = 1e-6;
-  const pkAllA = getPeak(lift, params);
-  const pkVals = [muscleValues(null, pkAllA)];
-  if (isSplit && pkAllA.L) pkVals.push(muscleValues(null, pkAllA.L));
-  if (side) {
-    const pkAllB = getPeak(lift, state.ab.B.params);
-    pkVals.push(muscleValues(null, pkAllB));
-    if (isSplit && pkAllB.L) pkVals.push(muscleValues(null, pkAllB.L));
-  }
-  for (const id of set) for (const v of [vA, vAL, vB, vBL, ...pkVals]) if (v) maxV = Math.max(maxV, v[id] || 0);
-
-  const colorsFor = (v, vb = vBase) => {
-    const c = {};
-    for (const id of fineSet) {
-      const key = state.muscleView === 'detail' ? id : MUSCLE_BY_ID[id].group || id;
-      if (state.diff && vb && state.colorMode !== 'length') {
-        const ref = Math.max(vb[key] || 0, 0.15 * Math.max(...[...set].map((k) => vb[k] || 0)));
-        c[id] = diffColor(((v[key] || 0) - (vb[key] || 0)) / (ref || 1));
-      } else if (state.colorMode === 'length') c[id] = lengthColor(v[key]);
-      else c[id] = heatColor((v[key] || 0) / maxV);
+    const fineSet = new Set(liftMuscles(lift).map((m) => m.id));
+    const set = new Set(visibleMuscleIds(lift));
+    const isSplit = LIFTS[lift].unilateral?.mode === 'split';
+    const vA = muscleValues(res, peakA);
+    const vAL = isSplit && res.L ? muscleValues(res.L, peakA?.L) : null;
+    const vB = resB ? muscleValues(resB, peakB) : null;
+    const vBL = isSplit && resB?.L ? muscleValues(resB.L, peakB?.L) : null;
+    const vBase = base ? muscleValues(base, peakBase) : null;
+    const vBaseL = isSplit && base?.L ? muscleValues(base.L, peakBase?.L) : null;
+    // 用整個動作的峰值當固定尺度（不再每一幀重新縮放，避免頂點附近小數值被放大成滿色）
+    let maxV = 1e-6;
+    const pkAllA = getPeak(lift, params);
+    const pkVals = [muscleValues(null, pkAllA)];
+    if (isSplit && pkAllA.L) pkVals.push(muscleValues(null, pkAllA.L));
+    if (side) {
+      const pkAllB = getPeak(lift, state.ab.B.params);
+      pkVals.push(muscleValues(null, pkAllB));
+      if (isSplit && pkAllB.L) pkVals.push(muscleValues(null, pkAllB.L));
     }
-    return c;
-  };
-  const jointNorm = (r, pk, sideKey = null) => {
-    const src = pk ? pk.joints : r.joints;
-    const pkRef = getPeak(lift, r === resB || r === resB?.L ? state.ab.B.params : params);
-    const allJoints = [...Object.values(pkRef.joints), ...(pkRef.L ? Object.values(pkRef.L.joints) : [])];
-    const m = Math.max(1e-6, ...allJoints);
-    return Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v / m]));
-  };
-  const armLines = (r) => {
-    const R = r.pose.R, out = [];
-    if (LIFTS[lift].supine) {
-      for (const k of ['shoulder', 'elbow']) out.push([k, R[k], [R.hand[0], R[k][1], R.hand[2]]]);
-    } else {
-      const L5 = [0, ...[1, 2].map((i) => r.pose.Pc[i] + r.pose.u[i] * 0.05)];
-      const lz = r.pose.lineZ ?? r.pose.bar[2]; // 力線：預設是槓的垂直線；臀推等用腳底壓力中心
-      const fl = r.pose.forceLine; // 器械／滑輪：力臂 = 關節到外力作用線的垂直距離
-      const foot = (p) => {
-        if (!fl) return [p[0], p[1], lz];
-        if (fl.is3d) {
-          const v = [p[0] - fl.p[0], p[1] - fl.p[1], p[2] - fl.p[2]];
-          const n2 = fl.d[0] ** 2 + fl.d[1] ** 2 + fl.d[2] ** 2 || 1;
-          const k = (v[0] * fl.d[0] + v[1] * fl.d[1] + v[2] * fl.d[2]) / n2;
-          return [fl.p[0] + fl.d[0] * k, fl.p[1] + fl.d[1] * k, fl.p[2] + fl.d[2] * k];
-        }
-        const v = [0, p[1] - fl.p[1], p[2] - fl.p[2]], dd = [0, fl.d[1], fl.d[2]], n2 = dd[1] ** 2 + dd[2] ** 2 || 1;
-        const k = (v[1] * dd[1] + v[2] * dd[2]) / n2;
-        return [p[0], fl.p[1] + dd[1] * k, fl.p[2] + dd[2] * k];
-      };
-      const js = r.pose.armJoints || ['hip', 'knee', 'ankle', 'lumbar'];
-      for (const [k, p] of [['hip', R.hip], ['knee', R.knee], ['ankle', R.ankle], ['lumbar', L5], ['shoulder', R.shoulder], ['elbow', R.elbow]]) if (js.includes(k) && p) out.push([k, p, foot(p)]);
-    }
-    return out;
-  };
+    for (const id of set) for (const v of [vA, vAL, vB, vBL, ...pkVals]) if (v) maxV = Math.max(maxV, v[id] || 0);
 
-  const offA = side ? -0.85 : 0;
-  const flip = LIFTS[lift].unilateral && state.displaySide === 'L' ? -1 : 1;
-  rigA.group.scale.x = flip; ghost.group.scale.x = flip; propsA.scale.x = flip; benchGroup.scale.x = flip;
-  rigB.group.scale.x = flip; propsB.scale.x = flip; benchB.scale.x = flip;
-  rigA.group.position.x = offA; ghost.group.position.x = offA; benchGroup.position.x = offA;
-  const aLinesA = armLines(res);
-  rigA.update(res.pose, {
-    layers: state.layers, colors: colorsFor(vA, vBase), colorsL: vAL ? colorsFor(vAL, vBaseL) : null,
-    jointLoad: jointNorm(res, peakA), jointLoadL: isSplit && res.L ? jointNorm(res.L, peakA?.L) : null,
-    rom: res.rom, romL: isSplit && res.L ? res.L.rom : null, liftSet: fineSet,
-    armLines: aLinesA.map((x) => [x[1], x[2]]),
-  });
-  ghost.setVisible(!!(state.layers.overlay && base));
-  if (base) ghost.update(base.pose);
-  rigB.setVisible(!!side);
-  updateBench(benchGroup, res.pose);
-  if (side) updateBench(benchB, resB.pose); else benchB.visible = false;
-  propsA.position.x = offA; updateProps(propsA, res.pose);
-  propsB.visible = !!side;
-  if (side) {
-    updateProps(propsB, resB.pose);
-    rigB.group.position.x = 0.85; benchB.position.x = 0.85; propsB.position.x = 0.85;
-    rigB.update(resB.pose, {
-      layers: state.layers, colors: colorsFor(vB, vBase), colorsL: vBL ? colorsFor(vBL, vBaseL) : null,
-      jointLoad: jointNorm(resB, peakB), jointLoadL: isSplit && resB.L ? jointNorm(resB.L, peakB?.L) : null,
-      rom: resB.rom, romL: isSplit && resB.L ? resB.L.rom : null, liftSet: fineSet,
-      armLines: armLines(resB).map((x) => [x[1], x[2]]),
+    const colorsFor = (v, vb = vBase) => {
+      const c = {};
+      for (const id of fineSet) {
+        const key = state.muscleView === 'detail' ? id : MUSCLE_BY_ID[id].group || id;
+        if (state.diff && vb && state.colorMode !== 'length') {
+          const ref = Math.max(vb[key] || 0, 0.15 * Math.max(...[...set].map((k) => vb[k] || 0)));
+          c[id] = diffColor(((v[key] || 0) - (vb[key] || 0)) / (ref || 1));
+        } else if (state.colorMode === 'length') c[id] = lengthColor(v[key]);
+        else c[id] = heatColor((v[key] || 0) / maxV);
+      }
+      return c;
+    };
+    const jointNorm = (r, pk) => {
+      const src = pk ? pk.joints : r.joints;
+      const pkRef = getPeak(lift, r === resB || r === resB?.L ? state.ab.B.params : params);
+      const allJoints = [...Object.values(pkRef.joints), ...(pkRef.L ? Object.values(pkRef.L.joints) : [])];
+      const m = Math.max(1e-6, ...allJoints);
+      return Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v / m]));
+    };
+    const armLines = (r) => {
+      const R = r.pose.R, out = [];
+      if (LIFTS[lift].supine) {
+        for (const k of ['shoulder', 'elbow']) out.push([k, R[k], [R.hand[0], R[k][1], R.hand[2]]]);
+      } else {
+        const L5 = [0, ...[1, 2].map((i) => r.pose.Pc[i] + r.pose.u[i] * 0.05)];
+        const lz = r.pose.lineZ ?? r.pose.bar[2]; // 力線：預設是槓的垂直線；臀推等用腳底壓力中心
+        const fl = r.pose.forceLine; // 器械／滑輪：力臂 = 關節到外力作用線的垂直距離
+        const foot = (p) => {
+          if (!fl) return [p[0], p[1], lz];
+          if (fl.is3d) {
+            const v = [p[0] - fl.p[0], p[1] - fl.p[1], p[2] - fl.p[2]];
+            const n2 = fl.d[0] ** 2 + fl.d[1] ** 2 + fl.d[2] ** 2 || 1;
+            const k = (v[0] * fl.d[0] + v[1] * fl.d[1] + v[2] * fl.d[2]) / n2;
+            return [fl.p[0] + fl.d[0] * k, fl.p[1] + fl.d[1] * k, fl.p[2] + fl.d[2] * k];
+          }
+          const v = [0, p[1] - fl.p[1], p[2] - fl.p[2]], dd = [0, fl.d[1], fl.d[2]], n2 = dd[1] ** 2 + dd[2] ** 2 || 1;
+          const k = (v[1] * dd[1] + v[2] * dd[2]) / n2;
+          return [p[0], fl.p[1] + dd[1] * k, fl.p[2] + dd[2] * k];
+        };
+        const js = r.pose.armJoints || ['hip', 'knee', 'ankle', 'lumbar'];
+        for (const [k, p] of [['hip', R.hip], ['knee', R.knee], ['ankle', R.ankle], ['lumbar', L5], ['shoulder', R.shoulder], ['elbow', R.elbow]]) if (js.includes(k) && p) out.push([k, p, foot(p)]);
+      }
+      return out;
+    };
+
+    const offA = side ? -0.85 : 0;
+    const flip = LIFTS[lift].unilateral && state.displaySide === 'L' ? -1 : 1;
+    rigA.group.scale.x = flip; ghost.group.scale.x = flip; propsA.scale.x = flip; benchGroup.scale.x = flip;
+    rigB.group.scale.x = flip; propsB.scale.x = flip; benchB.scale.x = flip;
+    rigA.group.position.x = offA; ghost.group.position.x = offA; benchGroup.position.x = offA;
+    const aLinesA = armLines(res);
+    rigA.update(res.pose, {
+      layers: state.layers, colors: colorsFor(vA, vBase), colorsL: vAL ? colorsFor(vAL, vBaseL) : null,
+      jointLoad: jointNorm(res, peakA), jointLoadL: isSplit && res.L ? jointNorm(res.L, peakA?.L) : null,
+      rom: res.rom, romL: isSplit && res.L ? res.L.rom : null, liftSet: fineSet,
+      armLines: aLinesA.map((x) => [x[1], x[2]]),
     });
-  }
-  controls.update();
-  renderer.render(scene, camera);
+    ghost.setVisible(!!(state.layers.overlay && base));
+    if (base) ghost.update(base.pose);
+    rigB.setVisible(!!side);
+    updateBench(benchGroup, res.pose);
+    if (side) updateBench(benchB, resB.pose); else benchB.visible = false;
+    propsA.position.x = offA; updateProps(propsA, res.pose);
+    propsB.visible = !!side;
+    if (side) {
+      updateProps(propsB, resB.pose);
+      rigB.group.position.x = 0.85; benchB.position.x = 0.85; propsB.position.x = 0.85;
+      rigB.update(resB.pose, {
+        layers: state.layers, colors: colorsFor(vB, vBase), colorsL: vBL ? colorsFor(vBL, vBaseL) : null,
+        jointLoad: jointNorm(resB, peakB), jointLoadL: isSplit && resB.L ? jointNorm(resB.L, peakB?.L) : null,
+        rom: resB.rom, romL: isSplit && resB.L ? resB.L.rom : null, liftSet: fineSet,
+        armLines: armLines(resB).map((x) => [x[1], x[2]]),
+      });
+    }
+    controls.update();
+    renderer.render(scene, camera);
 
-  // 標籤
-  cur = { res, base, vA, vBase, maxV, peakA, set, e };
-  curveChart?.setE(e);
-  drawLabels(res, aLinesA, vA, maxV, set, offA, side ? { resB, vB } : null);
-  drawLegend();
-  if (++dataTick % 6 === 0) { updateData(); drawWarns(res); }
-  requestAnimationFrame(frame);
+    // 標籤
+    cur = { res, base, vA, vBase, maxV, peakA, set, e };
+    curveChart?.setE(e);
+    drawLabels(res, aLinesA, vA, maxV, set, offA, side ? { resB, vB } : null, flip);
+    drawLegend();
+    if (++dataTick % 6 === 0) { updateData(); drawWarns(res); }
+  } catch (err) {
+    const w = $('#warns');
+    if (w) {
+      w.innerHTML = '';
+      w.append(el('span', {}, `畫面計算發生錯誤：${err?.message || '請調整姿勢參數'}`));
+    }
+  } finally {
+    requestAnimationFrame(frame);
+  }
 }
 
 const lblBox = $('#labels');
@@ -895,9 +933,10 @@ const LABEL_NAME = (() => {
     return [m.id, cnt[k] > 1 ? m.name : k];
   }));
 })();
-function drawLabels(res, aLines, vA, maxV, set, offA, B) {
+function drawLabels(res, aLines, vA, maxV, set, offA, B, flip = 1) {
   let i = 0;
   const placed = [];
+  const xf = (p) => [p[0] * flip, p[1], p[2]];
   const put = (p, text, cls, off = 0) => {
     const [x, y, vis] = project(p, off);
     if (!vis) return;
@@ -909,9 +948,10 @@ function drawLabels(res, aLines, vA, maxV, set, offA, B) {
     i++;
   };
   if (state.layers.labels) {
+    const isSplit = LIFTS[state.lift].unilateral?.mode === 'split';
     for (const [k, msg] of Object.entries(res.rom)) {
       const p = k === 'lumbar' ? res.pose.Pc : res.pose.R[k];
-      if (p) put(p, msg, 'rom', offA);
+      if (p) put(xf(p), isSplit && k !== 'lumbar' ? `前腿 ${msg}` : msg, 'rom', offA);
     }
     if (state.layers.forceLine) {
       const is3d = !!res.pose.forceLine?.is3d;
@@ -919,8 +959,16 @@ function drawLabels(res, aLines, vA, maxV, set, offA, B) {
       const m = Math.max(1e-6, ...lens);
       aLines.forEach(([k, a, b], j) => {
         if (lens[j] < 0.01) return;
-        put([(a[0] + b[0]) / 2, is3d ? (a[1] + b[1]) / 2 : a[1], (a[2] + b[2]) / 2], `${JOINT_NAMES[k]} 力臂 ${Math.round((lens[j] / m) * 100)}%`, 'arm', offA);
+        const jName = isSplit && k !== 'lumbar' ? `前腿${JOINT_NAMES[k]}` : JOINT_NAMES[k];
+        put(xf([(a[0] + b[0]) / 2, is3d ? (a[1] + b[1]) / 2 : a[1], (a[2] + b[2]) / 2]), `${jName} 力臂 ${Math.round((lens[j] / m) * 100)}%`, 'arm', offA);
       });
+      if (isSplit && res.pose.forceLine && res.pose.forceLineRear) {
+        const fl = res.pose.forceLine, flR = res.pose.forceLineRear;
+        put(xf([fl.p[0] + fl.d[0] * 1.05, fl.p[1] + fl.d[1] * 1.05, fl.p[2] + fl.d[2] * 1.05]), '前腿地面反力', 'arm', offA);
+        const fs = res.pose.contacts?.frontShareActual ?? 0.7;
+        const rLen = Math.max(0.35, Math.min(1.05, 1.05 * ((1 - fs) / Math.max(0.25, fs))));
+        put(xf([flR.p[0] + flR.d[0] * rLen, flR.p[1] + flR.d[1] * rLen, flR.p[2] + flR.d[2] * rLen]), '後腿反力', 'arm', offA);
+      }
     }
     if (state.layers.muscles && state.colorMode !== 'length' && !state.diff) {
       const top = [...set].sort((a, b) => (vA[b] || 0) - (vA[a] || 0)).slice(0, 2);
@@ -928,7 +976,7 @@ function drawLabels(res, aLines, vA, maxV, set, offA, B) {
         const mesh = rigA.muscles[MUSCLE_BY_ID[id].group ? id : (MUSCLES.find((m) => m.group === id)?.id || id)][0];
         const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(mesh.quaternion).multiplyScalar(mesh.scale.y / 2);
         const p = mesh.position.clone().add(dir);
-        put([p.x, p.y, p.z], `${LABEL_NAME[id] || MUSCLE_BY_ID[id].name} ${Math.round(((vA[id] || 0) / maxV) * 100)}%`, 'mus', offA);
+        put([p.x * flip, p.y, p.z], `${LABEL_NAME[id] || MUSCLE_BY_ID[id].name} ${Math.round(((vA[id] || 0) / maxV) * 100)}%`, 'mus', offA);
       }
     }
     if (B) {
@@ -960,15 +1008,28 @@ function drawWarns(res) {
 
 function updateData(force) {
   if (!dataBox || !cur) { if (force && dataBox) setTimeout(() => updateData(true), 50); return; }
-  const { res, vA, vBase, maxV, set, peakA } = cur;
+  const { res, vBase, set, peakA } = cur;
   const src = peakA ? peakA.mus : res.mus;
+  const isSplit = LIFTS[state.lift].unilateral?.mode === 'split';
+  const ids = [...set].sort((a, b) => (src[b].s) - (src[a].s));
+  const pkAll = getPeak(state.lift, P());
+  // 分腿站姿統一以兩腿全程 .s（主動＋被動）峰值作分母，與上色模式無關，卡片與下方清單完全一致且恆 ≤ 100%
+  const maxS = isSplit && pkAll.L && res.L
+    ? Math.max(1e-6, ...ids.map((id) => Math.max(
+      res.R?.mus?.[id]?.s || 0,
+      res.L?.mus?.[id]?.s || 0,
+      pkAll.mus?.[id]?.s || 0,
+      pkAll.L?.mus?.[id]?.s || 0,
+    )))
+    : Math.max(1e-6, ...ids.map((id) => Math.max(src[id].s, pkAll.mus[id] ? pkAll.mus[id].s : 0)));
+
   const box = dataBox; box.innerHTML = '';
   box.append(curveSection());
   if (LIFTS[state.lift].unilateral) {
     const working = state.displaySide === 'R' ? '右腿' : '左腿';
     const resting = state.displaySide === 'R' ? '左腿' : '右腿';
     const jointsF = peakA ? peakA.joints : res.joints;
-    if (LIFTS[state.lift].unilateral.mode === 'split' && res.contacts && res.L) {
+    if (isSplit && res.contacts && res.L) {
       const ct = res.contacts;
       const fyF = ct.front.F[1], fyR = ct.rear.F[1];
       const pctF = Math.round(ct.frontShareActual * 100), pctR = 100 - pctF;
@@ -976,13 +1037,19 @@ function updateData(force) {
       const musF = peakA ? peakA.mus : res.R.mus;
       const musR = peakA?.L ? peakA.L.mus : res.L.mus;
       const topNames = (mus) => [...set].sort((a, b) => (mus[b]?.s || 0) - (mus[a]?.s || 0)).slice(0, 3)
-        .map((id) => `${MUSCLE_BY_ID[id].name.replace(/（.*）/, '')} ${Math.round(((mus[id]?.s || 0) / maxV) * 100)}%`).join('・');
+        .map((id) => `${MUSCLE_BY_ID[id].name.replace(/（.*）/, '')} ${Math.round(((mus[id]?.s || 0) / maxS) * 100)}%`).join('・');
+      const absH = Math.abs(ct.H);
+      const hDirText = absH < 0.5
+        ? '近似純垂直受力'
+        : ct.H > 0
+          ? '前腳受力向後、後腳受力向前（雙腳向外撐開）'
+          : '前腳受力向前、後腳受力向後（雙腳向內夾緊）';
       box.append(el('div', { class: 'sec' }, '前後腳接觸反力（目前這一幀）'),
         el('div', { class: 'contact-summary' },
           el('div', {}, `前腳負重 ${pctF}%（垂直反力 ${fyF.toFixed(0)} N）｜後腳負重 ${pctR}%（${fyR.toFixed(0)} N）`),
-          el('div', {}, `兩腳前後互推力 ${ct.H.toFixed(0)} N${ct.hitFrictionBound ? '（達摩擦上限 μ=0.5）' : ''}`),
+          el('div', {}, `兩腳前後互推力 ${absH.toFixed(0)} N（${hDirText}）${ct.hitFrictionBound ? '｜達摩擦上限 μ=0.5' : ''}`),
           el('span', { class: 'muted' }, '水平互推力由總肌肉努力最小化估計，受摩擦上限 μ = 0.5 約束（估計、未查證）。')));
-      box.append(el('div', { class: 'sec' }, `前腿／後腿負荷（${state.peak ? '整個動作峰值' : '目前這一幀'}）`),
+      box.append(el('div', { class: 'sec' }, `前腿／後腿負荷（${state.peak ? '整個動作峰值' : '目前這一幀'}；肌肉％＝兩腿全程受力峰值為 100%）`),
         el('div', { class: 'side-columns' },
           el('div', { class: 'side-card active' },
             el('b', {}, `${working}・前腿`),
@@ -1006,13 +1073,11 @@ function updateData(force) {
     }
   }
   const showDiff = state.diff && vBase;
-  const musHead = LIFTS[state.lift].unilateral?.mode === 'split' ? '前腿肌肉相對負荷' : '肌肉相對負荷';
-  box.append(el('div', { class: 'sec' }, `${musHead}（模型活化＋被動張力，${state.peak ? '整個動作峰值' : '目前這一幀'}；100%＝整個動作中最高的那一刻）`));
+  const musHead = isSplit ? '前腿肌肉相對負荷' : '肌肉相對負荷';
+  const musRefNote = isSplit ? '100%＝兩腿整個動作中最高的那一刻' : '100%＝整個動作中最高的那一刻';
+  box.append(el('div', { class: 'sec' }, `${musHead}（模型活化＋被動張力，${state.peak ? '整個動作峰值' : '目前這一幀'}；${musRefNote}）`));
   box.append(el('div', { class: 'legendrow' }, el('span', {}, el('i', { style: 'background:#f28c28' }), '主動'), el('span', {}, el('i', { style: 'background:#a78bfa' }), '被動（拉伸）')));
   const list = el('div', { class: 'mlist', style: 'margin-top:8px' });
-  const ids = [...set].sort((a, b) => (src[b].s) - (src[a].s));
-  const pkS = getPeak(state.lift, P()).mus;
-  const maxS = Math.max(1e-6, ...ids.map((id) => Math.max(src[id].s, pkS[id] ? pkS[id].s : 0)));
   for (const id of ids) {
     const m = src[id];
     let right = Math.round((m.s / maxS) * 100) + '%';
@@ -1034,8 +1099,9 @@ function updateData(force) {
   box.append(list);
   if (showDiff) box.append(el('div', { class: 'muted' }, `差異＝跟「${baselineName()}」相比的增減。`));
   const joints = peakA ? peakA.joints : res.joints;
-  const jm = Math.max(1e-6, ...Object.values(getPeak(state.lift, P()).joints));
-  box.append(el('div', { class: 'sec' }, '關節力矩需求（物理計算；100%＝整個動作中最高的那一刻）'));
+  const jm = Math.max(1e-6, ...Object.values(pkAll.joints));
+  const jHead = isSplit ? '前腿關節力矩需求' : '關節力矩需求';
+  box.append(el('div', { class: 'sec' }, `${jHead}（物理計算；100%＝${isSplit ? '前腿' : ''}整個動作中最高的那一刻）`));
   const jl = el('div', { class: 'mlist' });
   for (const [k, v] of Object.entries(joints).sort((a, b) => b[1] - a[1])) {
     jl.append(el('div', { class: 'it' },
