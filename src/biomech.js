@@ -4500,6 +4500,43 @@ function splitTotalMassFrac(barW) {
   return MF.trunk + MF.head + 2 * (MF.thigh + MF.shank + MF.foot + MF.upper + MF.fore + MF.hand) + barW;
 }
 
+function segIntersectsBox(a, b, bx, margin = 0) {
+  let t0 = 0, t1 = 1;
+  for (let i = 0; i < 3; i++) {
+    const loB = bx.c[i] - bx.s[i] / 2 - margin;
+    const hiB = bx.c[i] + bx.s[i] / 2 + margin;
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-12) {
+      if (a[i] < loB || a[i] > hiB) return false;
+    } else {
+      let lo = (loB - a[i]) / d, hi = (hiB - a[i]) / d;
+      if (lo > hi) { const tmp = lo; lo = hi; hi = tmp; }
+      t0 = Math.max(t0, lo);
+      t1 = Math.min(t1, hi);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+}
+
+// 檢查保加利亞分腿蹲後小腿與後大腿線段對凳體（凳墊厚度與凳架）的 3D 淨空（預留 1.5 cm 骨幹／軟組織半徑）
+export const SPLIT_BENCH_CLEAR_MARGIN = 0.015;
+// 後膝相對同側髖的左右偏移上限：0.55× 骨盆半寬（1.75 m 約 ±5.0 cm，額狀面偏角 ≤ ~7°、不跨過中線，且容許前腳負重至 90%）
+export const SPLIT_REAR_KNEE_LAT_RATIO = 0.55;
+
+function splitBenchClear(pose) {
+  if (!pose.boxes || !pose.boxes.length) return true;
+  const { hip, knee, ankle } = pose.L;
+  const pad = pose.boxes[0];
+  // 骨盆中心須位於凳墊前緣前方（≥ 2 cm），避免臀部後坐壓在凳面上或後膝過度摺疊
+  if (hip[2] < pad.c[2] + pad.s[2] / 2 + 0.02) return false;
+  for (const bx of pose.boxes) {
+    if (segIntersectsBox(knee, ankle, bx, SPLIT_BENCH_CLEAR_MARGIN)) return false;
+    if (segIntersectsBox(hip, knee, bx, SPLIT_BENCH_CLEAR_MARGIN)) return false;
+  }
+  return true;
+}
+
 function buildSplitStancePose(lift, P, e, H = 0) {
   const isBulgarian = lift === 'bulgariansplitsquat';
   const isBarbell = lift === 'splitsquat';
@@ -4547,6 +4584,18 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   const girdle = { ret: rad(isBarbell ? 15 : 8), elev: 0 };
   const dl = shoulderLocal(girdle);
   const estHipZ = zComTarget - 0.25 * BODY.Ltr * Math.sin(phi);
+  const maxRearKneeLat = SPLIT_REAR_KNEE_LAT_RATIO * BODY.hipHalf;
+  let benchBoxes = null;
+  if (isBulgarian) {
+    // 平凳頂面 y = benchY（42 cm），前緣在接觸點前 2 cm（踝中心後方 2 cm）、後緣在接觸點後 46 cm，腳背平貼凳面且踝部自然越過凳緣
+    const padH = 0.06, padZ = zCopR - 0.22, legH = benchY - padH;
+    benchBoxes = [
+      box([0, benchY - padH / 2, padZ], [0.34, padH, 0.48], 0, 'pad'),
+      box([0, legH / 2, padZ + 0.17], [0.12, legH, 0.06], 0, 'frame'),
+      box([0, legH / 2, padZ - 0.17], [0.12, legH, 0.06], 0, 'frame'),
+      box([0, 0.02, padZ], [0.28, 0.04, 0.42], 0, 'frame'),
+    ];
+  }
 
   const makeAt = (hipY, hipZ, dxShift) => {
     const xF = wx + dxShift;
@@ -4559,8 +4608,10 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     const ankL = [xR, ankRY, ankRZ];
 
     const legR = ik2(hipR, ankR, BODY.Lt, BODY.Ls, [0, 0, 1]);
-    // 後膝朝地面方向彎曲（下偏前 pole 確保 1.5 m 保加利亞底點膝不向上翻轉）
-    const legL = ik2(hipL, ankL, BODY.Lt, BODY.Ls, [0, -1, 0.25]);
+    // 後膝 pole 取 (ankL - hipL) × [1,0,0] = [0, dz, -dy]：嚴格正交於髖踝連線且 X 分量為 0，不會與連線平行退化，後膝恆在矢狀面朝前／朝下彎曲
+    const vL = sub(ankL, hipL);
+    const poleL = Math.hypot(vL[1], vL[2]) > 1e-4 ? [0, vL[2], -vL[1]] : [0, -1, 0];
+    const legL = ik2(hipL, ankL, BODY.Lt, BODY.Ls, poleL);
     const rToeDir = baseRearToeDir, rFootUp = baseRearFootUp;
 
     const shR = toWorld(tf, dl);
@@ -4603,12 +4654,15 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     };
     const copF = [xF, yCopF, zCopF];
     const copR = [xR, yCopR, zCopR];
+    const reachOk = legR.ok && legL.ok;
+    const rearKneeLatOk = Math.abs(legL.mid[0] - hipL[0]) <= maxRearKneeLat;
     const pose = {
       ...tf, phi, R, L, bar, barW, girdle,
       armPole: armR.armPole, armOk: armR.armOk,
       toeDir: [0, 0, 1], footUp: [0, 1, 0], hinge: [1, 0, 0],
-      copF, copR, cop: copF, ok: legR.ok && legL.ok, warn: [],
+      copF, copR, cop: copF, ok: reachOk && rearKneeLatOk, warn: [],
       armJoints: ['hip', 'knee', 'ankle', 'lumbar'],
+      _reachOk: reachOk, _rearKneeLatOk: rearKneeLatOk,
     };
     if (isBarbell) {
       pose.barOnBack = true;
@@ -4619,15 +4673,12 @@ function buildSplitStancePose(lift, P, e, H = 0) {
       pose.foreRot = 0;
       pose.dumbbells = dumbbells;
     }
-    if (isBulgarian) {
-      // 平凳頂面 y = benchY（42 cm），前緣在接觸點前 6 cm、後緣在接觸點後 42 cm，腳背平貼凳面且不與後小腿相交
-      const padH = 0.06, padZ = zCopR - 0.18, legH = benchY - padH;
-      pose.boxes = [
-        box([0, benchY - padH / 2, padZ], [0.34, padH, 0.48], 0, 'pad'),
-        box([0, legH / 2, padZ + 0.17], [0.12, legH, 0.06], 0, 'frame'),
-        box([0, legH / 2, padZ - 0.17], [0.12, legH, 0.06], 0, 'frame'),
-        box([0, 0.02, padZ], [0.28, 0.04, 0.42], 0, 'frame'),
-      ];
+    if (benchBoxes) {
+      pose.boxes = benchBoxes;
+      pose._benchClear = splitBenchClear(pose);
+      if (!pose._benchClear) pose.ok = false;
+    } else {
+      pose._benchClear = true;
     }
     const segs = bilateralSegmentPoints(pose);
     let sumM = 0, sumX = 0, sumZ = 0;
@@ -4639,47 +4690,88 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     return { pose, errZ: zCom - zComTarget, errX: xCom - xTarget };
   };
 
-  // 以 2D 牛頓法求解 (hipZ, dxShift) 使三維系統重心精確滿足前後與左右力矩平衡（殘差 ≤ 1e-12）
+  // 以阻尼 2D 牛頓法求解 (hipZ, dxShift) 使三維系統重心精確滿足前後與左右力矩平衡（結束後強制檢查殘差）
+  let lastHz = estHipZ, lastDx = -wx * (2 * fShare - 1);
   const solveAtY = (hipY) => {
-    let hz = estHipZ, dx = -wx * (2 * fShare - 1);
+    let hz = lastHz, dx = lastDx;
     let cur = makeAt(hipY, hz, dx);
-    for (let it = 0; it < 20; it++) {
-      if (Math.abs(cur.errZ) < 1e-14 && Math.abs(cur.errX) < 1e-14) break;
+    for (let it = 0; it < 24; it++) {
+      const err = Math.hypot(cur.errZ, cur.errX);
+      if (err < 1e-13) break;
       const eps = 1e-6;
       const pz = makeAt(hipY, hz + eps, dx);
       const px = makeAt(hipY, hz, dx + eps);
       const Jzz = (pz.errZ - cur.errZ) / eps, Jzx = (px.errZ - cur.errZ) / eps;
       const Jxz = (pz.errX - cur.errX) / eps, Jxx = (px.errX - cur.errX) / eps;
       const det = Jzz * Jxx - Jzx * Jxz;
-      if (Math.abs(det) < 1e-12) break;
-      hz -= (Jxx * cur.errZ - Jzx * cur.errX) / det;
-      dx -= (-Jxz * cur.errZ + Jzz * cur.errX) / det;
-      cur = makeAt(hipY, hz, dx);
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-12) break;
+      let dHz = -(Jxx * cur.errZ - Jzx * cur.errX) / det;
+      let dDx = -(-Jxz * cur.errZ + Jzz * cur.errX) / det;
+      const step = Math.hypot(dHz, dDx);
+      if (!Number.isFinite(step)) break;
+      if (step > 0.2) { dHz *= 0.2 / step; dDx *= 0.2 / step; }
+      let alpha = 1, next = makeAt(hipY, hz + dHz, dx + dDx);
+      while (alpha > 1e-3 && Math.hypot(next.errZ, next.errX) > err * (1 - 1e-4) && Math.hypot(next.errZ, next.errX) > 1e-13) {
+        alpha *= 0.5;
+        next = makeAt(hipY, hz + alpha * dHz, dx + alpha * dDx);
+      }
+      hz += alpha * dHz; dx += alpha * dDx;
+      cur = next;
+      if (alpha * step < 1e-13) break;
     }
+    const newtonOk = Number.isFinite(cur.errZ) && Number.isFinite(cur.errX) && Math.abs(cur.errZ) <= 1e-9 && Math.abs(cur.errX) <= 1e-9;
+    cur.pose._newtonOk = newtonOk;
+    if (newtonOk) { lastHz = hz; lastDx = dx; }
+    else cur.pose.ok = false;
     return cur.pose;
   };
 
-  // 以實際解出的 (hipZ, dxShift) 二分求兩腿皆留有餘裕（距極限 ≥ 8 mm）的最高起點高度
-  const bothReach = (y) => {
+  // 以實際解出的 (hipZ, dxShift) 求兩腿皆留有餘裕（距極限 ≥ 8 mm）的最高起點高度（Illinois 割線＋二分求平滑精確根至 1e-10 m）
+  const reachMargin = (y) => {
     const p = solveAtY(y);
-    return p.ok && len(sub(p.R.ankle, p.R.hip)) <= Lleg - 0.008 && len(sub(p.L.ankle, p.L.hip)) <= Lleg - 0.008;
+    if (!p._newtonOk) return -1;
+    return (Lleg - 0.008) - Math.max(len(sub(p.R.ankle, p.R.hip)), len(sub(p.L.ankle, p.L.hip)));
   };
+  const solveBracketedRoot = (lo, hi, fLo, fHi, fn, tol = 1e-10) => {
+    // 已知 fLo >= 0 >= fHi（單調下降），或 fLo <= 0 <= fHi（單調上升），回傳 f >= 0 一側的精確邊界
+    let a = lo, b = hi, fa = fLo, fb = fHi, side = 0;
+    for (let i = 0; i < 36; i++) {
+      if (Math.abs(b - a) <= tol) break;
+      let mid = (a + b) * 0.5;
+      if (fa !== fb && Number.isFinite(fa) && Number.isFinite(fb)) {
+        const sec = a - fa * (b - a) / (fb - fa);
+        if (sec > a + 0.05 * (b - a) && sec < b - 0.05 * (b - a)) mid = sec;
+      }
+      const fm = fn(mid);
+      if (Math.abs(fm) <= tol) { a = b = mid; break; }
+      if ((fa >= 0 && fm >= 0) || (fa < 0 && fm < 0)) {
+        a = mid; fa = fm;
+        if (side === -1) fb *= 0.5;
+        side = -1;
+      } else {
+        b = mid; fb = fm;
+        if (side === 1) fa *= 0.5;
+        side = 1;
+      }
+    }
+    return fLo >= 0 ? a : b;
+  };
+
   const yMaxTry = BODY.ankleH + Lleg - 0.015;
   const yMinTry = BODY.ankleH + 0.20 * heightScale;
   let yTop = yMaxTry;
-  if (!bothReach(yTop)) {
-    if (bothReach(yMinTry)) {
-      let lo = yMinTry, hi = yTop;
-      for (let i = 0; i < 22; i++) {
-        const mid = (lo + hi) / 2;
-        if (bothReach(mid)) lo = mid; else hi = mid;
-      }
-      yTop = lo;
+  const fTopMax = reachMargin(yMaxTry);
+  if (fTopMax < 0) {
+    const fTopMin = reachMargin(yMinTry);
+    if (fTopMin >= 0) {
+      yTop = solveBracketedRoot(yMinTry, yMaxTry, fTopMin, fTopMax, reachMargin);
     } else {
-      // 站距與負重比例超出雙腿可及範圍
+      // 站距與負重比例超出雙腿可及或平衡範圍
       const bad = solveAtY((yMinTry + yMaxTry) / 2);
       bad.ok = false;
-      bad.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
+      bad.conflict = !bad._newtonOk
+        ? '重心與前後腳負重比例無法同時平衡，請調整站距、前傾或前腳負重比例'
+        : '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
       bad.visualLegs = { R: bad.R, L: mirrorPoints(bad.L) };
       return bad;
     }
@@ -4689,19 +4781,29 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   const kneeClearY = 0.065 * heightScale;
   const targetDrop = lerp(0.18, 0.36, P.depth) * heightScale;
   let yBot = Math.max(BODY.ankleH + 0.18 * heightScale, yTop - targetDrop);
-  const botCheck = solveAtY(yBot);
-  if (botCheck.L.knee[1] < kneeClearY || !botCheck.ok) {
-    let lo = yBot, hi = yTop;
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2;
-      const pm = solveAtY(mid);
-      if (pm.L.knee[1] < kneeClearY || !pm.ok) lo = mid; else hi = mid;
+  const botClear = (y) => {
+    const pm = solveAtY(y);
+    if (!pm._reachOk || !pm._newtonOk) return -1;
+    return pm.L.knee[1] - kneeClearY;
+  };
+  const fBot = botClear(yBot);
+  if (fBot < 0) {
+    const fBotTop = botClear(yTop);
+    if (fBotTop >= 0) {
+      yBot = solveBracketedRoot(yBot, yTop, fBot, fBotTop, botClear);
+    } else {
+      yBot = yTop;
     }
-    yBot = hi;
   }
 
   const pose = solveAtY(lerp(yTop, yBot, e));
-  if (!pose.ok) pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
+  if (!pose.ok) {
+    if (!pose._newtonOk) pose.conflict = '重心與前後腳負重比例無法同時平衡，請調整站距、前傾或前腳負重比例';
+    else if (!pose._reachOk) pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
+    else if (!pose._rearKneeLatOk) pose.conflict = '後膝左右偏移超出合理範圍，請調整站距、前傾或前腳負重比例';
+    else if (!pose._benchClear) pose.conflict = '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
+    else pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
+  }
   pose.visualLegs = { R: pose.R, L: mirrorPoints(pose.L) };
   pose.supportSpan = [Math.min(pose.L.heel[2], pose.L.toe[2], pose.copR[2]), Math.max(pose.R.toe[2], pose.copF[2])];
   return pose;
@@ -4751,20 +4853,225 @@ function evaluateSplitAtH(lift, P, pose, H) {
   return { pose, forces, contactRes, R, L, H, Fx, cost: R.cost + L.cost };
 }
 
+// 針對固定姿勢預先計算肌肉力臂、長度、偏好與力矩對 H 的線性係數，供一維 H 最佳化快速求總成本（與完整 analyzePose 數學等價）
+function prepareSplitCost(lift, P, pose) {
+  const ext = splitExternalForces(lift, pose);
+  const wrench = ext.reduce((acc, f) => ({ F: add(acc.F, f.F), M: add(acc.M, cross(f.p, f.F)) }), { F: [0, 0, 0], M: [0, 0, 0] });
+  const dz = pose.copF[2] - pose.copR[2];
+  const dxOverDz = Math.abs(dz) > 1e-6 ? (pose.copF[0] - pose.copR[0]) / dz : 0;
+  const evalDem = (H) => {
+    const Fx = H * dxOverDz;
+    const contactRes = solveContacts([
+      { p: pose.copF, components: ['x', 'y', 'z'], mu: SPLIT_FRICTION_MU },
+      { p: pose.copR, components: ['x', 'y', 'z'], mu: SPLIT_FRICTION_MU },
+    ], wrench, {
+      horizontal: 'verticalShare',
+      pairs: [
+        { a: 0, b: 1, axis: 'z', value: -H },
+        { a: 0, b: 1, axis: 'x', value: -Fx },
+      ],
+    });
+    const forces = [
+      ...ext,
+      { p: pose.copF, F: contactRes.forces[0].F, region: 'foot', side: 'R' },
+      { p: pose.copR, F: contactRes.forces[1].F, region: 'foot', side: 'L' },
+    ];
+    const Rview = limbView(pose, forces, 'R'), Lview = limbView(pose, forces, 'L');
+    return {
+      Rpose: Rview.pose, Lpose: Lview.pose,
+      dR: limbDemands(lift, Rview.pose, Rview.forces).dem,
+      dL: limbDemands(lift, Lview.pose, Lview.forces).dem,
+    };
+  };
+  const at0 = evalDem(0);
+  const at1 = evalDem(1);
+  const prepR = prepareMuscles(lift, P, jointAngles(at0.Rpose));
+  const prepL = prepareMuscles(lift, P, jointAngles(at0.Lpose));
+  const d0R = prepR.balanceDofs.map((d) => at0.dR[d] || 0);
+  const d1R = prepR.balanceDofs.map((d) => (at1.dR[d] || 0) - (at0.dR[d] || 0));
+  const d0L = prepL.balanceDofs.map((d) => at0.dL[d] || 0);
+  const d1L = prepL.balanceDofs.map((d) => (at1.dL[d] || 0) - (at0.dL[d] || 0));
+  const n = prepR.balanceDofs.length;
+  const demR = new Array(n), demL = new Array(n);
+  return (H) => {
+    for (let i = 0; i < n; i++) { demR[i] = d0R[i] + H * d1R[i]; demL[i] = d0L[i] + H * d1L[i]; }
+    return solveMusclesQP(prepR, demR).cost + solveMusclesQP(prepL, demL).cost;
+  };
+}
+
+// 在固定姿勢上以粗格點＋Brent 拋物線／黃金分割混合法求 [-hMax, hMax] 最佳 H（停止寬度 ≤ hTol）
+function minimizeSplitHOnPose(lift, P, pose, hMax, hTol) {
+  const costAt = prepareSplitCost(lift, P, pose);
+  const N = 8;
+  let bestI = 0, bestC = Infinity;
+  const hs = [], costs = [];
+  for (let i = 0; i <= N; i++) {
+    const h = -hMax + (2 * hMax * i) / N;
+    const c = costAt(h);
+    hs.push(h); costs.push(c);
+    if (c < bestC) { bestC = c; bestI = i; }
+  }
+  let unimodal = true;
+  for (let i = 1; i <= bestI; i++) if (costs[i] > costs[i - 1] + 1e-6) unimodal = false;
+  for (let i = bestI + 1; i <= N; i++) if (costs[i] < costs[i - 1] - 1e-6) unimodal = false;
+
+  // 若極小值在邊界且向邊界單調下降，直接驗證邊界點（凸函數保證全域最優，省去無謂細分）
+  if (bestI === N && hMax > hTol) {
+    const cMid = costAt((hs[N - 1] + hMax) * 0.5);
+    const cEdge = costAt(hMax - hTol);
+    if (costs[N] <= cEdge + 1e-12 && cEdge <= cMid + 1e-12 && cMid <= costs[N - 1] + 1e-12) {
+      return { H: hMax, unimodal };
+    }
+  } else if (bestI === 0 && hMax > hTol) {
+    const cMid = costAt((-hMax + hs[1]) * 0.5);
+    const cEdge = costAt(-hMax + hTol);
+    if (costs[0] <= cEdge + 1e-12 && cEdge <= cMid + 1e-12 && cMid <= costs[1] + 1e-12) {
+      return { H: -hMax, unimodal };
+    }
+  }
+
+  let a = hs[Math.max(0, bestI - 1)], b = hs[Math.min(N, bestI + 1)];
+  // 黃金分割與拋物線插值（Brent 法），以區間寬度 (b - a) ≤ hTol 為停止條件
+  const cg = (3 - Math.sqrt(5)) / 2;
+  let x = clamp(hs[bestI], a, b);
+  if (x === a || x === b) x = 0.5 * (a + b);
+  let w = x, v = x;
+  let fx = costAt(x), fw = fx, fv = fx;
+  let d = 0, eStep = 0;
+  for (let k = 0; k < 64; k++) {
+    const xm = 0.5 * (a + b);
+    if (b - a <= hTol) break;
+    let p = 0, q = 0, r = 0, useGold = true;
+    if (Math.abs(eStep) > hTol * 0.5) {
+      r = (x - w) * (fx - fv);
+      q = (x - v) * (fx - fw);
+      p = (x - v) * q - (x - w) * r;
+      q = 2 * (q - r);
+      if (q > 0) p = -p; else q = -q;
+      const eOld = eStep;
+      eStep = d;
+      if (Math.abs(p) < Math.abs(0.5 * q * eOld) && p > q * (a - x) && p < q * (b - x)) {
+        d = p / q;
+        const uTmp = x + d;
+        if (uTmp - a < hTol * 0.5 || b - uTmp < hTol * 0.5) d = x < xm ? hTol * 0.5 : -hTol * 0.5;
+        useGold = false;
+      }
+    }
+    if (useGold) {
+      eStep = x < xm ? b - x : a - x;
+      d = cg * eStep;
+    }
+    const u = Math.abs(d) >= hTol * 0.25 ? x + d : x + (d >= 0 ? hTol * 0.25 : -hTol * 0.25);
+    const fu = costAt(u);
+    if (fu <= fx) {
+      if (u < x) b = x; else a = x;
+      v = w; fv = fw; w = x; fw = fx; x = u; fx = fu;
+    } else {
+      if (u < x) a = u; else b = u;
+      if (fu <= fw || w === x) { v = w; fv = fw; w = u; fw = fu; }
+      else if (fu <= fv || v === x || v === w) { v = u; fv = fu; }
+    }
+  }
+  // 最後同時檢查區間端點（若緊貼 ±hMax，確保不漏邊界最優）
+  let bestH = x, bestF = fx;
+  for (const cand of [a, b]) {
+    if (cand !== bestH) {
+      const fc = costAt(cand);
+      if (fc < bestF) { bestF = fc; bestH = cand; }
+    }
+  }
+  return { H: clamp(bestH, -hMax, hMax), unimodal };
+}
+
 const SPLIT_CACHE = new Map();
-function splitCacheKey(lift, P, e, fixedH) {
+const SPLIT_H_PROFILE_CACHE = new Map();
+const SPLIT_H_KNOTS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+
+function splitParamKey(lift, P) {
   return JSON.stringify([
     lift, BODY.heightM, BODY.mass, BODY.sex, BODY.Ls, BODY.Lt, BODY.Ltr, BODY.Lu, BODY.Lf, BODY.hipHalf, BODY.shHalf, BODY.ankleH,
-    lumbarPoint, BAR_RATIO.splitsquat, P, e, fixedH ?? null,
+    lumbarPoint, BAR_RATIO.splitsquat, P,
   ]);
+}
+function splitCacheKey(lift, P, e, fixedH) {
+  return JSON.stringify([splitParamKey(lift, P), e, fixedH ?? null]);
+}
+
+// 在單一 e 點精確求解最佳 H（含保加利亞分腿蹲的外層迭代與割線／二分加速）
+function solveSplitHAtE(lift, P, e, hMax, initH = 0) {
+  const isBulgarian = lift === 'bulgariansplitsquat';
+  const outerTol = 1e-4, hTol = outerTol / 10, maxOuter = 25;
+  let H = clamp(initH, -hMax, hMax), outerIters = 0, converged = false, unimodal = true;
+  let prevH = null, prevR = null;
+  let brLo = null, brHi = null, brRLo = null, brRHi = null;
+
+  for (let outer = 0; outer < maxOuter; outer++) {
+    outerIters = outer + 1;
+    const pose = buildSplitStancePose(lift, P, e, H);
+    if (!pose.ok) {
+      // 姿勢本身已不成立（穿凳、達不到支撐點或平衡失敗）：直接回傳，由 finalize 回報 pose.ok=false 與中文原因
+      return { H, outerIters, outerTol, unimodal: null, poseInvalid: true };
+    }
+    const minRes = minimizeSplitHOnPose(lift, P, pose, hMax, hTol);
+    const nextH = minRes.H;
+    unimodal = minRes.unimodal;
+    const r = nextH - H;
+    if (!isBulgarian || Math.abs(r) <= outerTol) {
+      H = nextH;
+      converged = true;
+      break;
+    }
+    // 更新變號區間（保證單調收斂）
+    if (prevR !== null && ((prevR < 0 && r > 0) || (prevR > 0 && r < 0))) {
+      if (prevH < H) { brLo = prevH; brRLo = prevR; brHi = H; brRHi = r; }
+      else { brLo = H; brRLo = r; brHi = prevH; brRHi = prevR; }
+    } else if (brLo !== null) {
+      if ((brRLo < 0 && r > 0) || (brRLo > 0 && r < 0)) { brHi = H; brRHi = r; }
+      else { brLo = H; brRLo = r; }
+    }
+    // 優先使用割線法加速；若超出變號區間或退化則改用二分法或阻尼不動點
+    let cand = nextH;
+    if (prevH !== null && Math.abs(r - prevR) > 1e-12) {
+      const sec = H - r * (H - prevH) / (r - prevR);
+      if (Number.isFinite(sec) && sec >= -hMax && sec <= hMax &&
+        (brLo === null || (sec > brLo && sec < brHi))) {
+        cand = sec;
+      } else if (brLo !== null) {
+        cand = 0.5 * (brLo + brHi);
+      } else {
+        cand = 0.5 * (H + nextH);
+      }
+    } else if (brLo !== null) {
+      cand = 0.5 * (brLo + brHi);
+    }
+    prevH = H; prevR = r;
+    H = clamp(cand, -hMax, hMax);
+  }
+  if (!converged) throw new Error(`${lift} 水平力 H 與姿勢外層迭代於 ${maxOuter} 次內未收斂（容差 ${outerTol} N）`);
+  return { H, outerIters, outerTol, unimodal, poseInvalid: false };
+}
+
+function getSplitHProfile(lift, P, hMax) {
+  const pKey = splitParamKey(lift, P);
+  if (SPLIT_H_PROFILE_CACHE.has(pKey)) return SPLIT_H_PROFILE_CACHE.get(pKey);
+  const knots = [];
+  let warmH = 0;
+  for (const ek of SPLIT_H_KNOTS) {
+    const s = solveSplitHAtE(lift, P, ek, hMax, warmH);
+    knots.push(s);
+    if (!s.poseInvalid) warmH = s.H;
+  }
+  const profile = { knots };
+  if (SPLIT_H_PROFILE_CACHE.size >= 32) SPLIT_H_PROFILE_CACHE.clear();
+  SPLIT_H_PROFILE_CACHE.set(pKey, profile);
+  return profile;
 }
 
 function solveSplitStance(lift, P, e, opt = {}) {
-  const useCache = opt.fixedH === undefined;
+  const useCache = opt.fixedH === undefined && !opt.exact;
   const key = useCache ? splitCacheKey(lift, P, e, opt.fixedH) : null;
   if (key && SPLIT_CACHE.has(key)) return SPLIT_CACHE.get(key);
 
-  const isBulgarian = lift === 'bulgariansplitsquat';
   const barW = lift === 'splitsquat' ? BAR_RATIO.splitsquat : (2 * P.load) / BODY.mass;
   const Ftot = BODY.mass * G * splitTotalMassFrac(barW);
   const fShare = P.frontShare;
@@ -4773,79 +5080,82 @@ function solveSplitStance(lift, P, e, opt = {}) {
   // 預留 1e-9 數值餘裕，避免浮點捨入在邊界觸發摩擦錐警告
   const hMax = (SPLIT_FRICTION_MU * Math.min(fShare, 1 - fShare) * Ftot) / secAlpha * (1 - 1e-9);
 
-  const finalize = (H, outerIters, outerTol, unimodal) => {
+  const finalize = (H, outerIters, outerTol, unimodal, interpolated = false) => {
     const pose = buildSplitStancePose(lift, P, e, H);
-    if (!pose.ok) pose.warn.push(`姿勢無法成立：${pose.conflict || '雙腿無法到達支撐點'}，請調整站距或負重比例`);
     pose.lift = lift;
     pose.body = BODY;
     const ev = evaluateSplitAtH(lift, P, pose, H);
     const FyF = ev.contactRes.forces[0].F[1], FyR = ev.contactRes.forces[1].F[1];
+    const frontShareActual = (FyF + FyR) > 0 ? FyF / (FyF + FyR) : fShare;
+    const maxFRes = Math.max(...ev.contactRes.residual.F.map(Math.abs));
+    const maxMRes = Math.max(...ev.contactRes.residual.M.map(Math.abs));
+    if (pose.ok && (Math.abs(frontShareActual - fShare) > 0.005 || maxMRes > 1e-6 || maxFRes > 1e-6 || !ev.contactRes.ok)) {
+      pose.ok = false;
+      pose.conflict = Math.abs(frontShareActual - fShare) > 0.005
+        ? `前腳負重比例無法達成設定（設定 ${Math.round(fShare * 100)}%，實際 ${Math.round(frontShareActual * 100)}%）`
+        : (ev.contactRes.warnings.join('；') || '前後腳靜力平衡殘差過大，請調整站距或前腳負重比例');
+    }
+    if (!pose.ok) pose.warn.push(`姿勢無法成立：${pose.conflict || '雙腿無法到達支撐點'}，請調整站距或負重比例`);
     pose.contacts = {
       front: ev.contactRes.forces[0],
       rear: ev.contactRes.forces[1],
       H, Fx: ev.Fx, hMax, mu: SPLIT_FRICTION_MU,
-      frontShareActual: (FyF + FyR) > 0 ? FyF / (FyF + FyR) : fShare,
+      frontShareActual,
       residual: ev.contactRes.residual,
       ok: ev.contactRes.ok,
       warnings: ev.contactRes.warnings,
       hitFrictionBound: Math.abs(Math.abs(H) - hMax) <= 1e-2,
-      outerIters, outerTol, unimodal,
+      outerIters, outerTol, unimodal, interpolated,
     };
     pose.forceLine = { p: pose.copF, d: norm(ev.contactRes.forces[0].F), is3d: true };
+    pose.forceLineRear = { p: pose.copR, d: norm(ev.contactRes.forces[1].F), is3d: true };
     const result = { pose, forces: ev.forces, R: ev.R, L: ev.L };
     if (key) {
-      if (SPLIT_CACHE.size >= 64) SPLIT_CACHE.clear();
+      if (SPLIT_CACHE.size >= 128) SPLIT_CACHE.clear();
       SPLIT_CACHE.set(key, result);
     }
     return result;
   };
 
   if (opt.fixedH !== undefined) {
-    return finalize(opt.fixedH, 1, 0, null);
+    return finalize(opt.fixedH, 1, 0, null, false);
+  }
+  if (opt.exact) {
+    const s = solveSplitHAtE(lift, P, e, hMax, opt.initH ?? 0);
+    return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
 
-  // 外層迭代：後腳在凳上時 H 產生俯仰力矩並影響重心位置，迭代至 H 與姿勢一致；不收斂則丟錯
-  const outerTol = 1e-4, maxOuter = 15;
-  let H = 0, outerIters = 0, converged = false, unimodal = true;
-  for (let outer = 0; outer < maxOuter; outer++) {
-    outerIters = outer + 1;
-    const pose = buildSplitStancePose(lift, P, e, H);
-    const N = 20;
-    let bestI = 0, bestC = Infinity;
-    const costs = [];
-    for (let i = 0; i <= N; i++) {
-      const h = -hMax + (2 * hMax * i) / N;
-      const c = evaluateSplitAtH(lift, P, pose, h).cost;
-      costs.push(c);
-      if (c < bestC) { bestC = c; bestI = i; }
-    }
-    let uOk = true;
-    for (let i = 1; i <= bestI; i++) if (costs[i] > costs[i - 1] + 1e-6) uOk = false;
-    for (let i = bestI + 1; i <= N; i++) if (costs[i] < costs[i - 1] - 1e-6) uOk = false;
-    unimodal = uOk;
-
-    let a = -hMax + (2 * hMax * Math.max(0, bestI - 1)) / N;
-    let b = -hMax + (2 * hMax * Math.min(N, bestI + 1)) / N;
-    const phiG = (Math.sqrt(5) - 1) / 2;
-    let c1 = b - phiG * (b - a), c2 = a + phiG * (b - a);
-    let f1 = evaluateSplitAtH(lift, P, pose, c1).cost, f2 = evaluateSplitAtH(lift, P, pose, c2).cost;
-    for (let k = 0; k < 26; k++) {
-      if (f1 < f2) { b = c2; c2 = c1; f2 = f1; c1 = b - phiG * (b - a); f1 = evaluateSplitAtH(lift, P, pose, c1).cost; }
-      else { a = c1; c1 = c2; f1 = f2; c2 = a + phiG * (b - a); f2 = evaluateSplitAtH(lift, P, pose, c2).cost; }
-    }
-    const nextH = clamp((a + b) / 2, -hMax, hMax);
-    const diff = Math.abs(nextH - H);
-    H = nextH;
-    if (!isBulgarian || diff <= outerTol) { converged = true; break; }
+  // 每組參數於固定 e 節點（0, 0.25, 0.5, 0.75, 1）精確解出最佳 H；非節點採內插（姿勢與平衡仍逐幀精確求解）
+  const profile = getSplitHProfile(lift, P, hMax);
+  const ec = clamp(e, 0, 1);
+  const idx = SPLIT_H_KNOTS.findIndex((k) => Math.abs(k - ec) <= 1e-9);
+  if (idx >= 0) {
+    const s = profile.knots[idx];
+    return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
-  if (!converged) throw new Error(`${lift} 水平力 H 與姿勢外層迭代於 ${maxOuter} 次內未收斂（容差 ${outerTol} N）`);
-  return finalize(H, outerIters, outerTol, unimodal);
+  const seg = Math.min(SPLIT_H_KNOTS.length - 2, Math.floor(ec * (SPLIT_H_KNOTS.length - 1)));
+  const e0 = SPLIT_H_KNOTS[seg], e1 = SPLIT_H_KNOTS[seg + 1];
+  const frac = (ec - e0) / (e1 - e0);
+  const s0 = profile.knots[seg], s1 = profile.knots[seg + 1];
+  if (s0.poseInvalid || s1.poseInvalid) {
+    const s = solveSplitHAtE(lift, P, ec, hMax, s0.poseInvalid ? s1.H : s0.H);
+    return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
+  }
+  const hInterp = clamp(lerp(s0.H, s1.H, frac), -hMax, hMax);
+  return finalize(hInterp, Math.max(s0.outerIters, s1.outerIters), s0.outerTol, s0.unimodal && s1.unimodal, true);
 }
 
 // 供敏感度與驗證測試：在指定成對水平力 H（N）下求分腿站姿完整雙側結果。
 export function analyzeSplitAtH(lift, P, e, H) {
   if (LIFTS[lift]?.unilateral?.mode !== 'split') throw new Error(`${lift} 不是分腿站姿動作`);
   const bi = solveSplitStance(lift, P, e, { fixedH: H });
+  return { ...bi.R, pose: bi.pose, R: bi.R, L: bi.L, forces: bi.forces, contacts: bi.pose.contacts };
+}
+
+// 供測試重解單點精確最佳 H（不經節點內插）與檢驗最終姿勢一致性
+export function solveSplitHExact(lift, P, e) {
+  if (LIFTS[lift]?.unilateral?.mode !== 'split') throw new Error(`${lift} 不是分腿站姿動作`);
+  const bi = solveSplitStance(lift, P, e, { exact: true });
   return { ...bi.R, pose: bi.pose, R: bi.R, L: bi.L, forces: bi.forces, contacts: bi.pose.contacts };
 }
 
@@ -4871,7 +5181,12 @@ export function solvePose(lift, P, e) {
 export function validate(lift, P) {
   const isSplit = LIFTS[lift].unilateral?.mode === 'split';
   for (let i = 0; i <= 12; i++) {
-    const p = isSplit ? analyze(lift, P, i / 12).pose : solvePose(lift, P, i / 12);
+    let p;
+    try {
+      p = isSplit ? analyze(lift, P, i / 12).pose : solvePose(lift, P, i / 12);
+    } catch (err) {
+      return err?.message || '力學求解無法收斂，請調整參數';
+    }
     if (!p.ok) return p.conflict || '姿勢不成立';
     if (isSplit && p.contacts && !p.contacts.ok) return p.contacts.warnings.join('；') || '分腿接觸力未平衡';
     if (LIFTS[lift].unilateral) {
@@ -5059,12 +5374,12 @@ export function limbView(pose, forces, side) {
   const local = {
     ...pose, R: mirrorPoints(left), Pc: mirrorX(pose.Pc), SC: mirrorX(pose.SC),
     u: mirrorX(pose.u), f: mirrorX(pose.f), lat: mirrorAxialX(pose.lat),
-    toeDir: mirrorX(left.toeDir || mirrorX(pose.toeDir)),
-    kneeDir: left.kneeDir ? mirrorX(left.kneeDir) : pose.kneeDir && mirrorX(mirrorX(pose.kneeDir)),
-    footUp: left.footUp ? mirrorX(left.footUp) : pose.footUp && mirrorX(mirrorX(pose.footUp)),
-    armPole: left.armPole ? mirrorX(left.armPole) : pose.armPole && mirrorX(mirrorX(pose.armPole)),
-    hinge: left.hinge ? mirrorAxialX(left.hinge) : pose.hinge && mirrorAxialX(mirrorAxialX(pose.hinge)),
-    hipAbdAxis: left.hipAbdAxis ? mirrorAxialX(left.hipAbdAxis) : pose.hipAbdAxis && mirrorAxialX(mirrorAxialX(pose.hipAbdAxis)),
+    toeDir: left.toeDir ? mirrorX(left.toeDir) : pose.toeDir,
+    kneeDir: left.kneeDir ? mirrorX(left.kneeDir) : pose.kneeDir,
+    footUp: left.footUp ? mirrorX(left.footUp) : pose.footUp,
+    armPole: left.armPole ? mirrorX(left.armPole) : pose.armPole,
+    hinge: left.hinge ? mirrorAxialX(left.hinge) : pose.hinge,
+    hipAbdAxis: left.hipAbdAxis ? mirrorAxialX(left.hipAbdAxis) : pose.hipAbdAxis,
     foreRot: left.foreRot ?? pose.foreRot,
     girdle: left.girdle || pose.girdle,
   };
@@ -5193,22 +5508,11 @@ export function limbDemands(lift, pose, forces) {
   return { dem, shoulderMoment, shoulderPhysical };
 }
 
-export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
+function prepareMuscles(lift, P, q) {
   const L = LIFTS[lift], dofs = L.dofs, has = (d) => dofs.includes(d);
   const muscles = liftMuscles(lift);
-  // 保留 dem.shFwd／shSide 的廣義座標語意供介面與關節快照；肌肉平衡改用
-  // 同一胸廓正交基底的外力矩與三維力臂，避免高上舉時 sinc(t) 壓縮方程。
-  // 未列 shRot 的動作仍由固定的軸旋自由度承受長軸反力矩。
-  // 單一 shFwd 自由度（硬舉）仍代表原本的旋轉向量切向軸；只有雙軸同時存在
-  // 才能做可逆的二維基底轉換。shRot 若存在，已是正交長軸的物理分量。
   const shoulderFrame = has('shFwd') && has('shSide') ? shoulderBasis(q) : null;
   const balanceDofs = dofs.map((d) => shoulderFrame ? ({ shFwd: 'shElev3d', shSide: 'shHadd3d', shRot: 'shLong3d' }[d] || d) : d);
-  const balanceDemand = balanceDofs.map((d) => {
-    if (d === 'shElev3d') return shoulderPhysical[0];
-    if (d === 'shHadd3d') return shoulderPhysical[1];
-    if (d === 'shLong3d') return shoulderPhysical[2];
-    return dem[d] || 0;
-  });
   // 偏好與共同收縮
   const pref = Object.fromEntries(muscles.map((m) => [m.id, 1]));
   for (const p of L.params) {
@@ -5330,13 +5634,19 @@ export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
     const Feff = m.F * fl;
     return { m, arms, l, lRigid: rigidFiberLength, pas, A: arms.map((r) => r * Feff), F: m.F };
   });
-  const b0 = balanceDemand.map((d, j) => d - info.reduce((s, x) => s + x.pas * x.F * x.arms[j], 0));
+  const pasMoment = balanceDofs.map((_, j) => info.reduce((s, x) => s + x.pas * x.F * x.arms[j], 0));
+  return { info, balanceDofs, shoulderFrame, pref, lb, pasMoment };
+}
+
+function solveMusclesQP(prep, balanceDemand) {
+  const { info, balanceDofs, pref, lb, pasMoment } = prep;
+  const n = balanceDofs.length;
+  const b0 = balanceDemand.map((d, j) => d - pasMoment[j]);
   const act = Object.fromEntries(info.map((x) => [x.m.id, 0]));
   const fixed = new Set();
   for (let it = 0; it < 80; it++) {
     const free = info.filter((x) => !fixed.has(x.m.id));
     const b = b0.map((v, j) => v - info.filter((x) => fixed.has(x.m.id)).reduce((s, x) => s + act[x.m.id] * x.A[j], 0));
-    const n = balanceDofs.length;
     const K = Array.from({ length: n }, () => Array(n).fill(0));
     let tr = 0;
     for (const x of free) {
@@ -5357,6 +5667,29 @@ export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
     if (rel) { fixed.delete(rel.m.id); continue; }
     break;
   }
+  let cost = 0;
+  for (const x of info) {
+    const a = Math.max(0, act[x.m.id]);
+    cost += (a ** 2) / pref[x.m.id];
+  }
+  return { act, cost };
+}
+
+export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
+  // 保留 dem.shFwd／shSide 的廣義座標語意供介面與關節快照；肌肉平衡改用
+  // 同一胸廓正交基底的外力矩與三維力臂，避免高上舉時 sinc(t) 壓縮方程。
+  // 未列 shRot 的動作仍由固定的軸旋自由度承受長軸反力矩。
+  // 單一 shFwd 自由度（硬舉）仍代表原本的旋轉向量切向軸；只有雙軸同時存在
+  // 才能做可逆的二維基底轉換。shRot 若存在，已是正交長軸的物理分量。
+  const prep = prepareMuscles(lift, P, q);
+  const { info, balanceDofs, shoulderFrame } = prep;
+  const balanceDemand = balanceDofs.map((d) => {
+    if (d === 'shElev3d') return shoulderPhysical[0];
+    if (d === 'shHadd3d') return shoulderPhysical[1];
+    if (d === 'shLong3d') return shoulderPhysical[2];
+    return dem[d] || 0;
+  });
+  const { act, cost } = solveMusclesQP(prep, balanceDemand);
   const mus = {};
   for (const x of info) {
     const a = Math.max(0, act[x.m.id]);
@@ -5373,7 +5706,6 @@ export function solveMuscles(lift, P, dem, q, shoulderPhysical) {
       force: children.reduce((s, x) => s + mus[x.m.id].force, 0), l, lRigid: null,
       len: l > 1.12 ? '拉長' : l < 0.9 ? '縮短' : '中段' };
   }
-  const cost = info.reduce((sum, x) => sum + (mus[x.m.id].a ** 2) / pref[x.m.id], 0);
   return { mus, info, shoulderFrame, cost };
 }
 
