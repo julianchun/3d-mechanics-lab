@@ -27,8 +27,11 @@ export const CATALOG = [
   { id: 'goblet-squat', name: '高腳杯深蹲', cat: 'squat', equip: 'dumbbell', lift: 'goblet', set: {}, alias: ['goblet squat', '高腳杯', '酒杯深蹲'] },
   { id: 'smith-squat', name: '史密斯深蹲', cat: 'squat', equip: 'machine', lift: 'smith', set: {}, alias: ['smith'] },
   { id: 'leg-press', name: '45° 腿推機', cat: 'squat', equip: 'machine', lift: 'legpress', set: {}, alias: ['leg press'] },
+  { id: 'horizontal-leg-press', name: '坐姿水平腿推機', cat: 'squat', equip: 'machine', lift: 'horizontallegpress', set: {}, alias: ['horizontal leg press', 'seated leg press', '水平腿推'] },
   { id: 'single-leg-press', name: '單腿 45° 腿推機', cat: 'squat', equip: 'machine', lift: 'singlelegpress', set: {}, alias: ['single leg press', '單腳腿推'] },
   { id: 'hack-squat', name: '哈克深蹲機', cat: 'squat', equip: 'machine', lift: 'hacksquat', set: {}, alias: ['hack squat'] },
+  { id: 'belt-squat', name: '腰帶深蹲機', cat: 'squat', equip: 'machine', lift: 'beltsquat', set: {}, alias: ['belt squat', '腰帶蹲'] },
+  { id: 'pendulum-squat', name: '鐘擺深蹲機', cat: 'squat', equip: 'machine', lift: 'pendulumsquat', set: {}, alias: ['pendulum squat', '鐘擺蹲'] },
   // 髖鉸鏈
   { id: 'deadlift', name: '硬舉（傳統）', cat: 'hinge', equip: 'barbell', lift: 'deadlift', set: { style: 'conv', start: 0 }, alias: ['deadlift', 'dl'] },
   { id: 'deficit-dl', name: '赤字硬舉', cat: 'hinge', equip: 'barbell', lift: 'deadlift', set: { style: 'conv', start: -5 }, alias: ['deficit deadlift'] },
@@ -37,6 +40,7 @@ export const CATALOG = [
   { id: 'rdl', name: '羅馬尼亞硬舉', cat: 'hinge', equip: 'barbell', lift: 'rdl', set: {}, alias: ['rdl', 'romanian'] },
   { id: 'good-morning', name: '早安體前屈', cat: 'hinge', equip: 'barbell', lift: 'goodmorning', set: { barPos: 'high' }, alias: ['good morning', 'gm'] },
   { id: 'hip-thrust', name: '臀推', cat: 'hinge', equip: 'barbell', lift: 'hipthrust', set: { surface: 'bench', kneeTop: 90 }, alias: ['hip thrust', '臀部'] },
+  { id: 'hip-thrust-machine', name: '臀推機', cat: 'hinge', equip: 'machine', lift: 'hipthrustmachine', set: {}, alias: ['glute drive', 'hip thrust machine', '器械臀推'] },
   { id: 'back-extension', name: '45° 背伸展', cat: 'hinge', equip: 'machine', lift: 'backext', set: {}, alias: ['back extension', '羅馬椅'] },
   { id: 'glute-bridge', name: '槓鈴臀橋', cat: 'hinge', equip: 'barbell', lift: 'hipthrust', set: { surface: 'floor', kneeTop: 130 }, alias: ['glute bridge', '臀橋'] },
   // 水平推
@@ -67,6 +71,8 @@ export const CATALOG = [
   { id: 'row-sup', name: '槓鈴划船（反握）', cat: 'hpull', equip: 'barbell', lift: 'row', set: { supin: 'sup' }, alias: ['row', 'yates'] },
   { id: 'cable-row', name: '坐姿滑輪划船', cat: 'hpull', equip: 'cable', lift: 'cablerow', set: { grip: 'v' }, alias: ['cable row', 'seated row'] },
   { id: 'cable-row-wide', name: '坐姿滑輪划船（寬握）', cat: 'hpull', equip: 'cable', lift: 'cablerow', set: { grip: 'wide' }, alias: ['cable row', 'wide'] },
+  { id: 'chest-supported-row-machine', name: '胸靠划船機', cat: 'hpull', equip: 'machine', lift: 'chestsupportedrowmachine', set: {}, alias: ['chest supported row machine', 'machine row', '胸靠器械划船'] },
+  { id: 't-bar-row', name: 'T 槓划船', cat: 'hpull', equip: 'barbell', lift: 'tbarrow', set: {}, alias: ['t-bar row', 'landmine row', '地雷管划船'] },
   { id: 'db-reverse-fly', name: '俯身啞鈴反向飛鳥', cat: 'hpull', equip: 'dumbbell', lift: 'dbreversefly', set: {}, alias: ['reverse fly', 'rear delt fly', '反向飛鳥', '後三角飛鳥'] },
   // 垂直拉
   { id: 'uprow', name: '直立划船', cat: 'vpull', equip: 'barbell', lift: 'uprow', set: {}, alias: ['upright row'] },

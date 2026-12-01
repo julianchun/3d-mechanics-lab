@@ -1,5 +1,5 @@
 {
-  "modelVersion": "0.15.0",
+  "modelVersion": "0.16.0",
   "summary": {
     "total": 167,
     "count": 83,
@@ -253,6 +253,40 @@
         "links": []
       }
     },
+    "horizontal-leg-press": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
     "single-leg-press": {
       "kinematics": {
         "status": "unvalidated",
@@ -288,6 +322,74 @@
       }
     },
     "hack-squat": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "belt-squat": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "pendulum-squat": {
       "kinematics": {
         "status": "unvalidated",
         "total": 0,
@@ -557,6 +659,40 @@
       }
     },
     "hip-thrust": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "hip-thrust-machine": {
       "kinematics": {
         "status": "unvalidated",
         "total": 0,
@@ -1531,6 +1667,74 @@
           "docs/research/references.md"
         ],
         "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
+      }
+    },
+    "chest-supported-row-machine": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "t-bar-row": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
       }
     },
     "db-reverse-fly": {

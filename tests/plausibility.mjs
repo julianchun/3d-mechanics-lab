@@ -10,9 +10,12 @@ const RANKS = {
   'goblet-squat': { first: ['vasti'] },
   'smith-squat': { top2: ['vasti'] }, 'leg-press': { top2: ['vasti'] }, 'single-leg-press': { top2: ['vasti'] },
   'hack-squat': { first: ['vasti'] },
+  'belt-squat': { first: ['vasti'] }, 'pendulum-squat': { first: ['vasti'], notTop4: ['ra'] },
+  'horizontal-leg-press': { top2: ['vasti'] },
   deadlift: { top3: ['erec', 'hams', 'gmax'] }, 'deficit-dl': { top3: ['erec', 'hams', 'gmax'] },
   'block-pull': { top3: ['erec', 'hams', 'gmax'] }, sumo: { top3: ['erec', 'hams', 'gmax'] },
   'hip-thrust': { top2: ['gmax'] }, 'glute-bridge': { top2: ['gmax'] },
+  'hip-thrust-machine': { top2: ['gmax'] },
   'back-extension': { top3: ['erec', 'hams', 'gmax'] },
   bench: { first: ['pecs'] }, 'incline-bench': { first: ['pecs', 'adelt'], allTop3: ['pecs', 'adelt'] }, 'cg-bench': { top3: ['trilat'] },
   'floor-press': { first: ['pecs'] }, 'db-bench': { first: ['pecs'] }, 'db-bench-incline': { first: ['pecs', 'adelt'], allTop3: ['pecs', 'adelt'] }, 'chest-press': { top3: ['pecs'] }, ohp: { top2: ['adelt'] },
@@ -29,6 +32,8 @@ const RANKS = {
   pulldown: { first: ['lat'], notTop4: ['pecs'] }, 'pulldown-sup': { first: ['lat'], notTop4: ['pecs'] },
   row: { within: { lat: 4, midtrap: 4 } }, 'row-sup': { within: { lat: 4, midtrap: 4 } },
   'cable-row': { within: { lat: 4, midtrap: 4 } }, 'cable-row-wide': { within: { lat: 4, midtrap: 4 } },
+  'chest-supported-row-machine': { within: { lat: 4, midtrap: 4 } },
+  't-bar-row': { within: { lat: 4, midtrap: 4 } },
   curl: { first: ['bic', 'brach'] }, 'reverse-curl': { first: ['bic', 'brach'] },
   'lat-raise': { first: ['mdelt', 'supsp'] },
   'db-curl': { first: ['bic'] }, 'hammer-curl': { first: ['brach', 'bic'] },
@@ -52,6 +57,15 @@ const RANKS = {
 
 // 規則照常執行；每項已知失敗都要保留目前結果、原因和預計修正方向。
 const KNOWN_ISSUES = [
+  ...[
+    ['belt-squat', 'activation:ta', '脛前肌預設峰值約 1.15', '骨盆負重與現有深蹲姿勢的足底反力使踝背屈需求偏高；腰帶力線及踏板接觸未經實測'],
+    ['belt-squat', 'rank:first', '脛前肌高於股廣肌', '同一踝部力矩使脛前肌先到模型能力上限；不代表腰帶深蹲實測主訓練脛前肌'],
+    ['belt-squat', 'model:footBalance', '部分行程足底壓力中心落在腳跟後方', '沿用肩扛深蹲求得的姿勢後才將負重移到骨盆，沒有重新求足中段平衡；腰帶拉力方向與扶手反力也未量測'],
+    ['pendulum-squat', 'rank:notTop4', '腹直肌居第二（s 約 0.45）', '假設單圓弧與肩墊切線力使底點軀幹伸展需求轉為負值，腹直肌補償；真機複合連桿與靠墊反力未查證'],
+  ].map(([id, rule, current, cause]) => ({ id, rule, kind: '新增器械模型限制', current, cause,
+    fix: id === 'pendulum-squat'
+      ? '量測同機型擺臂阻力曲線、靠墊與足板反力後重建軀幹力矩；暫不按排名修改肌肉常數'
+      : '取得同機型腰帶反力、足板接觸位置與三維關節力矩後校核；暫不按排名修改肌肉常數' })),
   ...[
     ['incline-db-curl', 'rank:first', '胸大肌高於肘屈肌', '後傾椅背與兩手自由承重使肩部穩定分配偏高；現有肌肉模型未經上斜彎舉三維力矩校準'],
     ['cable-pull-through', 'rank:top3', '髖伸肌未進前三名', '握點隨肩移動後髖伸需求增加，但肩部承受約 172 N 繩索力且站姿軀幹重力較大；肌肉分配尚無同條件量測'],
@@ -246,6 +260,10 @@ for (const c of CATALOG.filter((entry) => entry.lift)) {
   }
   checked++;
 }
+const beltP = defaultParams('beltsquat');
+const beltOutside = Array.from({ length: N + 1 }, (_, i) => i / N).filter((e) =>
+  analyze('beltsquat', beltP, e).pose.warn.some((w) => w.includes('重心落在腳跟後方')));
+if (beltOutside.length) check('belt-squat', 'model:footBalance', `${beltOutside.length}/${N + 1} 點顯示腳跟後方失衡`);
 // 自體重量支撐力須承擔整體重量；輔助膝墊減少的是實際手部反力。
 for (const c of CATALOG.filter((item) => ['pushup', 'dips', 'pullup', 'assistpullup'].includes(item.lift))) {
   const P = { ...defaultParams(c.lift), ...c.set };
