@@ -1,18 +1,18 @@
 {
   "modelVersion": "0.16.0",
   "summary": {
-    "total": 58,
-    "pass": 50,
+    "total": 62,
+    "pass": 54,
     "fail": 8,
     "byEvidence": {
       "direct": {
-        "total": 33,
-        "pass": 28,
+        "total": 36,
+        "pass": 31,
         "fail": 5
       },
       "indirect": {
-        "total": 19,
-        "pass": 16,
+        "total": 20,
+        "pass": 17,
         "fail": 3
       },
       "inference": {
@@ -303,6 +303,18 @@
         "expected": "高腳杯 < 高槓（較直立）",
         "ref": "幾何／預設推論（高腳杯示範預設 dom=0.25、前側偏移 domShift=-0.08；高槓 dom=0.30 依 Demers 2018 無負重圖讀點校準，轉用負重為外推；前側負重較直立概念參考 Yavuz 2015 PMID 25630691）",
         "model": "高腳杯 = 39.4 ° vs 高槓 = 44.5 °"
+      },
+      {
+        "index": 62,
+        "pass": true,
+        "tie": false,
+        "evidence": "indirect",
+        "evidenceLabel": "文獻相關非直接",
+        "exercise": "保加利亞分腿蹲 vs 高槓深蹲",
+        "compare": "啞鈴保加利亞分腿蹲 vs 高槓背蹲 — 底點前腿髖外展力矩需求",
+        "expected": "保加利亞分腿蹲 > 高槓深蹲",
+        "ref": "Arakawa et al. 2023（PMID 36542838；8 名男性 10RM，後腳抬高分腿蹲底點髖外展力矩顯著大於背蹲；模型以示範啞鈴負重與預設前腳 70% 比對方向）",
+        "model": "保加利亞 = 30.2 N·m vs 高槓深蹲 = -36.3 N·m"
       }
     ],
     "smith-squat": [
@@ -1311,6 +1323,58 @@
         "expected": "高腳杯 < 高槓（較直立）",
         "ref": "幾何／預設推論（高腳杯示範預設 dom=0.25、前側偏移 domShift=-0.08；高槓 dom=0.30 依 Demers 2018 無負重圖讀點校準，轉用負重為外推；前側負重較直立概念參考 Yavuz 2015 PMID 25630691）",
         "model": "高腳杯 = 39.4 ° vs 高槓 = 44.5 °"
+      }
+    ],
+    "split-squat": [
+      {
+        "index": 59,
+        "pass": true,
+        "tie": false,
+        "evidence": "direct",
+        "evidenceLabel": "文獻直接量到",
+        "exercise": "槓鈴分腿蹲（步長）",
+        "compare": "長站距（0.48× 身高）vs 短站距（0.30× 身高）— 前腿峰值髖伸力矩",
+        "expected": "長站距 > 短站距",
+        "ref": "Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，四種步長 50%–120% 腿長，步長增加使髖伸峰值力矩顯著上升 p < 0.001）",
+        "model": "長站距 = 117.9 N·m vs 短站距 = 54.2 N·m"
+      },
+      {
+        "index": 60,
+        "pass": true,
+        "tie": false,
+        "evidence": "direct",
+        "evidenceLabel": "文獻直接量到",
+        "exercise": "槓鈴分腿蹲（步長）",
+        "compare": "長站距（0.48× 身高）vs 短站距（0.30× 身高）— 前腿臀大肌活化",
+        "expected": "長站距 > 短站距",
+        "ref": "Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性分腿蹲，步長增加使臀大肌等髖伸肌 EMG 上升）",
+        "model": "長站距 = 0.560 a vs 短站距 = 0.306 a"
+      },
+      {
+        "index": 61,
+        "pass": true,
+        "tie": false,
+        "evidence": "direct",
+        "evidenceLabel": "文獻直接量到",
+        "exercise": "槓鈴分腿蹲（步長）",
+        "compare": "短站距（0.30× 身高）vs 長站距（0.48× 身高）— 前腿峰值膝伸力矩",
+        "expected": "短站距 > 長站距",
+        "ref": "Song et al. 2023（PMID 38026855 / PMC10667687；20 名男性 10RM 分腿蹲，步長由短至長使膝伸峰值力矩下降 p = 0.002）",
+        "model": "短站距 = 193.0 N·m vs 長站距 = 181.3 N·m"
+      }
+    ],
+    "db-bulgarian-split-squat": [
+      {
+        "index": 62,
+        "pass": true,
+        "tie": false,
+        "evidence": "indirect",
+        "evidenceLabel": "文獻相關非直接",
+        "exercise": "保加利亞分腿蹲 vs 高槓深蹲",
+        "compare": "啞鈴保加利亞分腿蹲 vs 高槓背蹲 — 底點前腿髖外展力矩需求",
+        "expected": "保加利亞分腿蹲 > 高槓深蹲",
+        "ref": "Arakawa et al. 2023（PMID 36542838；8 名男性 10RM，後腳抬高分腿蹲底點髖外展力矩顯著大於背蹲；模型以示範啞鈴負重與預設前腳 70% 比對方向）",
+        "model": "保加利亞 = 30.2 N·m vs 高槓深蹲 = -36.3 N·m"
       }
     ]
   }

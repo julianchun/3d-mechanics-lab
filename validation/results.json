@@ -1,15 +1,15 @@
 {
   "modelVersion": "0.16.0",
   "summary": {
-    "total": 167,
+    "total": 170,
     "count": 83,
     "pass": 43,
     "fail": 40,
-    "definitionMismatch": 52,
+    "definitionMismatch": 55,
     "exploratory": 27,
     "consistencyCheck": 5,
     "assumptionSensitivePass": 3,
-    "sources": 13
+    "sources": 15
   },
   "comparisons": [
     {
@@ -5814,6 +5814,96 @@
       "evidence": "text",
       "location": "Results §3, paragraph before Figure 2（約 17°）",
       "source": "https://pubmed.ncbi.nlm.nih.gov/26383875/"
+    },
+    {
+      "id": "arakawa-2023/rfess-vs-dlbs-10rm/hip-ext-bottom-pct-over-squat",
+      "catalogId": "db-bulgarian-split-squat",
+      "layer": "moments",
+      "metric": "hipExtRatioVsBackSquatPct",
+      "sample": {
+        "type": "bottom"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 44,
+      "referenceSd": null,
+      "unit": "%",
+      "error": null,
+      "tolerance": 25,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed 核對 PMID 36542838 與 DOI；8 名大學男子橄欖球員、同相對強度 10RM 比較後腳抬高分腿蹲與傳統背蹲；已核對摘要報告底點與峰值髖伸力矩分別高 44%／47% 及髖外展／外旋力矩較大，未提供可獨立核對的絕對 10RM 公斤數、凳高與站距。",
+        "source": "https://pubmed.ncbi.nlm.nih.gov/36542838/"
+      },
+      "evidence": "text",
+      "location": "PubMed 36542838 Abstract（44% greater at bottom）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/36542838/"
+    },
+    {
+      "id": "arakawa-2023/rfess-vs-dlbs-10rm/hip-ext-peak-pct-over-squat",
+      "catalogId": "db-bulgarian-split-squat",
+      "layer": "moments",
+      "metric": "hipExtRatioVsBackSquatPct",
+      "sample": {
+        "type": "peak"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 47,
+      "referenceSd": null,
+      "unit": "%",
+      "error": null,
+      "tolerance": 25,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed 核對 PMID 36542838 與 DOI；8 名大學男子橄欖球員、同相對強度 10RM 比較後腳抬高分腿蹲與傳統背蹲；已核對摘要報告底點與峰值髖伸力矩分別高 44%／47% 及髖外展／外旋力矩較大，未提供可獨立核對的絕對 10RM 公斤數、凳高與站距。",
+        "source": "https://pubmed.ncbi.nlm.nih.gov/36542838/"
+      },
+      "evidence": "text",
+      "location": "PubMed 36542838 Abstract（47% greater peak）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/36542838/"
+    },
+    {
+      "id": "helme-2022/rfess-5rm/lead-foot-vertical-share",
+      "catalogId": "db-bulgarian-split-squat",
+      "layer": "moments",
+      "metric": "leadFootVerticalSharePct",
+      "sample": {
+        "type": "bottom"
+      },
+      "modelParams": {},
+      "modelE": 1,
+      "model": null,
+      "reference": null,
+      "referenceRaw": 84.36,
+      "referenceSd": 3.6,
+      "unit": "%",
+      "error": null,
+      "tolerance": 10,
+      "category": "definition-mismatch",
+      "status": "definition-mismatch",
+      "pass": null,
+      "withinTolerance": null,
+      "sourceQuality": {
+        "rating": "moderate",
+        "reason": "PubMed 核對 PMID 32796420 與 DOI；26 名受訓男性、雙測力板記錄 715 下 5RM 漸增後腳抬高分腿蹲；已核對摘要列前腳垂直力貢獻 84.36 ± 3.6 %，未報水平地面反力與可逐人重建的凳高／站距。",
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32796420/"
+      },
+      "evidence": "text",
+      "location": "PubMed 32796420 Abstract（84.36 ± 3.6 %）",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/32796420/"
     }
   ]
 }
