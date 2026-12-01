@@ -2516,7 +2516,7 @@ function beltSquatPose(P, e) {
   };
   const girdle = { ret: rad(8), elev: 0 };
   const dl = shoulderLocal(girdle);
-  const handPos = (hip) => [M.railX - 0.02, M.railY, clamp(hip[2] + 0.06, -0.18, -0.08)];
+  const handPos = (hip) => [M.railX - 0.02, clamp(hip[1] + 0.22, 0.72, 1.02), clamp(hip[2] + 0.06, -0.18, -0.08)];
   // 足中段目標 z（與 legChain／applySquatHeel 的腳跟、腳尖幾何一致）
   const footRef = { R: { ankle: A }, toeDir: toe, footUp: [0, 1, 0] };
   footRef.R.toe = add(A, [toe[0] * 0.19, -BODY.ankleH, toe[2] * 0.19]);
@@ -2596,9 +2596,10 @@ function beltSquatPose(P, e) {
     box([0, 0.035, 0.02], [0.88, 0.07, 0.9], 0, 'frame'),
     box([0, pose.barPt[1] + 0.02, pose.barPt[2]], [0.40, 0.06, 0.18], 0, 'frame'),
     ...[-1, 1].flatMap((sx) => [
-      box([sx * M.railX, M.railY / 2, -0.22], [0.045, M.railY, 0.045], 0, 'glass'),
-      box([sx * M.railX, M.railY / 2, 0.28], [0.045, M.railY, 0.045], 0, 'glass'),
-      box([sx * M.railX, M.railY, 0.03], [0.045, 0.045, 0.54], 0, 'frame'),
+      box([sx * M.railX, 0.52, -0.22], [0.045, 1.04, 0.045], 0, 'glass'),
+      box([sx * M.railX, 0.52, 0.28], [0.045, 1.04, 0.045], 0, 'glass'),
+      box([sx * M.railX, 1.02, 0.03], [0.045, 0.045, 0.54], 0, 'frame'),
+      box([sx * M.railX, 0.72, 0.03], [0.04, 0.04, 0.54], 0, 'frame'),
     ]),
   ];
   return pose;
