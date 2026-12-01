@@ -1,5 +1,5 @@
 {
-  "modelVersion": "0.14.0",
+  "modelVersion": "0.15.0",
   "summary": {
     "total": 167,
     "count": 83,
@@ -220,6 +220,40 @@
       }
     },
     "leg-press": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "single-leg-press": {
       "kinematics": {
         "status": "unvalidated",
         "total": 0,
@@ -1863,6 +1897,40 @@
         "links": []
       }
     },
+    "single-leg-ext": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
     "calf-raise-standing": {
       "kinematics": {
         "status": "unvalidated",
@@ -2034,6 +2102,74 @@
       }
     },
     "lying-leg-curl": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "single-leg-curl-seated": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "single-leg-curl-prone": {
       "kinematics": {
         "status": "unvalidated",
         "total": 0,

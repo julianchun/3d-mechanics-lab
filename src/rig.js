@@ -406,11 +406,11 @@ export class Rig {
       const [mr, ml] = this.muscles[m.id];
       const c = colors[m.id];
       const inLift = !liftSet || liftSet.has(m.id);
-      for (const [mesh, A, Bp] of [[mr, pa, pb], [ml, mirror(la), mirror(lb)]]) {
+      for (const [mesh, A, Bp, active] of [[mr, pa, pb, true], [ml, mirror(la), mirror(lb), !pose.workSide]]) {
         mesh.visible = layers.muscles !== false;
         place(mesh, A, Bp, at.r);
-        if (c && inLift) { mesh.material.color.copy(c); mesh.material.opacity = 0.9; mesh.material.emissive?.setRGB(c.r * 0.08, c.g * 0.08, c.b * 0.08); }
-        else { mesh.material.color.setHex(0xc3c5cc); mesh.material.opacity = inLift ? 0.9 : 0.35; mesh.material.emissive?.setRGB(0, 0, 0); }
+        if (c && inLift && active) { mesh.material.color.copy(c); mesh.material.opacity = 0.9; mesh.material.emissive?.setRGB(c.r * 0.08, c.g * 0.08, c.b * 0.08); }
+        else { mesh.material.color.setHex(pose.workSide && !active ? 0x89939d : 0xc3c5cc); mesh.material.opacity = inLift ? 0.9 : 0.35; mesh.material.emissive?.setRGB(0, 0, 0); }
       }
     }
     // 關節負擔
@@ -420,8 +420,8 @@ export class Rig {
       const v = jointLoad[k];
       const show = layers.joints && v !== undefined;
       arr.forEach((g, i) => {
-        g.visible = !!show;
-        if (!show) return;
+        g.visible = !!show && !(pose.workSide && i === 1);
+        if (!g.visible) return;
         const footJoint = pose.visualLegs?.[i === 0 ? 'R' : 'L']?.[k];
         const p = footJoint ? (i === 0 ? footJoint : mirror(footJoint)) : (i === 0 ? jp[k] : mirror(jp[k]));
         g.position.copy(T(k === 'lumbar' ? add(p, mul(pose.f, -0.12)) : p));

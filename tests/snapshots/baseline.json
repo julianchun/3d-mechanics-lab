@@ -1034,6 +1034,166 @@
   "warn": [],
   "ok": true
  },
+ "single-leg-press@0": {
+  "dem": {
+   "hipExt": 53.4803,
+   "hipAbd": -2.0512,
+   "kneeExt": -18.3006,
+   "ankPF": 18.8029
+  },
+  "mus": {
+   "vasti": 0.0063,
+   "rf": 0,
+   "bflh": 0.1505,
+   "semis": 0.1409,
+   "bfsh": 0,
+   "gmaxUpper": 0.1513,
+   "gmaxLower": 0.1273,
+   "gmedFront": 0.0167,
+   "gmedBack": 0.0469,
+   "addmagIsch": 0.0673,
+   "addmagOther": 0.0257,
+   "addl": 0,
+   "ilio": 0,
+   "gas": 0.0276,
+   "sol": 0.04,
+   "ta": 0,
+   "hams": 0.1268,
+   "gmax": 0.1344,
+   "gmed": 0.0348,
+   "addmag": 0.0361
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-press@0.25": {
+  "dem": {
+   "hipExt": 57.6878,
+   "hipAbd": -2.0865,
+   "kneeExt": 26.9509,
+   "ankPF": 18.8029
+  },
+  "mus": {
+   "vasti": 0.172,
+   "rf": 0,
+   "bflh": 0.1143,
+   "semis": 0.1002,
+   "bfsh": 0,
+   "gmaxUpper": 0.1939,
+   "gmaxLower": 0.1616,
+   "gmedFront": 0.0285,
+   "gmedBack": 0.0693,
+   "addmagIsch": 0.0896,
+   "addmagOther": 0.0306,
+   "addl": 0,
+   "ilio": 0,
+   "gas": 0,
+   "sol": 0.0601,
+   "ta": 0,
+   "hams": 0.0922,
+   "gmax": 0.1711,
+   "gmed": 0.053,
+   "addmag": 0.0454
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-press@0.5": {
+  "dem": {
+   "hipExt": 62.6659,
+   "hipAbd": -2.1236,
+   "kneeExt": 70.055,
+   "ankPF": 18.8029
+  },
+  "mus": {
+   "vasti": 0.3325,
+   "rf": 0.0028,
+   "bflh": 0.0874,
+   "semis": 0.0683,
+   "bfsh": 0,
+   "gmaxUpper": 0.2318,
+   "gmaxLower": 0.192,
+   "gmedFront": 0.0427,
+   "gmedBack": 0.0952,
+   "addmagIsch": 0.1131,
+   "addmagOther": 0.0348,
+   "addl": 0,
+   "ilio": 0,
+   "gas": 0,
+   "sol": 0.0595,
+   "ta": 0,
+   "hams": 0.0655,
+   "gmax": 0.2038,
+   "gmed": 0.0742,
+   "addmag": 0.0544
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-press@0.75": {
+  "dem": {
+   "hipExt": 68.3047,
+   "hipAbd": -2.1694,
+   "kneeExt": 109.745,
+   "ankPF": 18.8029
+  },
+  "mus": {
+   "vasti": 0.4722,
+   "rf": 0.0258,
+   "bflh": 0.0708,
+   "semis": 0.0465,
+   "bfsh": 0,
+   "gmaxUpper": 0.2644,
+   "gmaxLower": 0.2195,
+   "gmedFront": 0.0591,
+   "gmedBack": 0.1231,
+   "addmagIsch": 0.1351,
+   "addmagOther": 0.0371,
+   "addl": 0,
+   "ilio": 0,
+   "gas": 0,
+   "sol": 0.0592,
+   "ta": 0,
+   "hams": 0.0478,
+   "gmax": 0.2328,
+   "gmed": 0.0975,
+   "addmag": 0.0616
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-press@1": {
+  "dem": {
+   "hipExt": 74.4898,
+   "hipAbd": -2.2366,
+   "kneeExt": 144.8345,
+   "ankPF": 18.8029
+  },
+  "mus": {
+   "vasti": 0.5939,
+   "rf": 0.0482,
+   "bflh": 0.0515,
+   "semis": 0.0224,
+   "bfsh": 0,
+   "gmaxUpper": 0.2865,
+   "gmaxLower": 0.24,
+   "gmedFront": 0.0769,
+   "gmedBack": 0.1506,
+   "addmagIsch": 0.1519,
+   "addmagOther": 0.0362,
+   "addl": 0,
+   "ilio": 0,
+   "gas": 0,
+   "sol": 0.059,
+   "ta": 0,
+   "hams": 0.0279,
+   "gmax": 0.2537,
+   "gmed": 0.1211,
+   "addmag": 0.0652
+  },
+  "warn": [],
+  "ok": true
+ },
  "hack-squat@0": {
   "dem": {
    "hipExt": 45.1862,
@@ -10299,6 +10459,86 @@
   "warn": [],
   "ok": true
  },
+ "single-leg-ext@0": {
+  "dem": {
+   "kneeExt": 107.998
+  },
+  "mus": {
+   "vasti": 0.4226,
+   "rf": 0.1653,
+   "bflh": 0,
+   "semis": 0,
+   "bfsh": 0,
+   "gas": 0,
+   "hams": 0
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-ext@0.25": {
+  "dem": {
+   "kneeExt": 119.8153
+  },
+  "mus": {
+   "vasti": 0.4505,
+   "rf": 0.1742,
+   "bflh": 0,
+   "semis": 0,
+   "bfsh": 0,
+   "gas": 0,
+   "hams": 0
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-ext@0.5": {
+  "dem": {
+   "kneeExt": 131.8269
+  },
+  "mus": {
+   "vasti": 0.4807,
+   "rf": 0.1855,
+   "bflh": 0,
+   "semis": 0,
+   "bfsh": 0,
+   "gas": 0,
+   "hams": 0
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-ext@0.75": {
+  "dem": {
+   "kneeExt": 135.1785
+  },
+  "mus": {
+   "vasti": 0.4836,
+   "rf": 0.1881,
+   "bflh": 0,
+   "semis": 0,
+   "bfsh": 0,
+   "gas": 0,
+   "hams": 0
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-ext@1": {
+  "dem": {
+   "kneeExt": 129.1535
+  },
+  "mus": {
+   "vasti": 0.4588,
+   "rf": 0.1817,
+   "bflh": 0,
+   "semis": 0,
+   "bfsh": 0,
+   "gas": 0,
+   "hams": 0
+  },
+  "warn": [],
+  "ok": true
+ },
  "calf-raise-standing@0": {
   "dem": {
    "ankPF": 96.324
@@ -10754,6 +10994,166 @@
   "ok": true
  },
  "lying-leg-curl@1": {
+  "dem": {
+   "kneeExt": -57.9997
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.2828,
+   "semis": 0.2831,
+   "bfsh": 0.2767,
+   "gas": 0.1898,
+   "hams": 0.2822
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-seated@0": {
+  "dem": {
+   "kneeExt": -26.7247
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1146,
+   "semis": 0.1146,
+   "bfsh": 0.1113,
+   "gas": 0.0753,
+   "hams": 0.1142
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-seated@0.25": {
+  "dem": {
+   "kneeExt": -28.5999
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1259,
+   "semis": 0.1261,
+   "bfsh": 0.1258,
+   "gas": 0.0837,
+   "hams": 0.126
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-seated@0.5": {
+  "dem": {
+   "kneeExt": -33.6704
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.153,
+   "semis": 0.1533,
+   "bfsh": 0.1554,
+   "gas": 0.1032,
+   "hams": 0.1535
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-seated@0.75": {
+  "dem": {
+   "kneeExt": -41.1276
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1938,
+   "semis": 0.1944,
+   "bfsh": 0.198,
+   "gas": 0.133,
+   "hams": 0.1947
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-seated@1": {
+  "dem": {
+   "kneeExt": -39.0379
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1915,
+   "semis": 0.1921,
+   "bfsh": 0.1949,
+   "gas": 0.1337,
+   "hams": 0.1923
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-prone@0": {
+  "dem": {
+   "kneeExt": -27.3859
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1183,
+   "semis": 0.1188,
+   "bfsh": 0.1206,
+   "gas": 0.0815,
+   "hams": 0.1188
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-prone@0.25": {
+  "dem": {
+   "kneeExt": -36.0593
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.1593,
+   "semis": 0.1599,
+   "bfsh": 0.1632,
+   "gas": 0.1086,
+   "hams": 0.1601
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-prone@0.5": {
+  "dem": {
+   "kneeExt": -46.9252
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.2133,
+   "semis": 0.2138,
+   "bfsh": 0.2171,
+   "gas": 0.1442,
+   "hams": 0.214
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-prone@0.75": {
+  "dem": {
+   "kneeExt": -58.3965
+  },
+  "mus": {
+   "vasti": 0,
+   "rf": 0,
+   "bflh": 0.2744,
+   "semis": 0.2749,
+   "bfsh": 0.275,
+   "gas": 0.1846,
+   "hams": 0.2747
+  },
+  "warn": [],
+  "ok": true
+ },
+ "single-leg-curl-prone@1": {
   "dem": {
    "kneeExt": -57.9997
   },

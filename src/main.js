@@ -41,13 +41,14 @@ const state = {
   tab: 'adjust',
   view: 'oblique',
   sourcesOpen: false,
+  displaySide: prefs.displaySide === 'L' ? 'L' : 'R',
   muscleView: new URLSearchParams(location.search).get('muscles') === 'detail' ? 'detail' : 'general',
   cuesOpen: false,
   baseline: prefs.baseline || {}, // lift -> preset id（無 = 內建預設）
   ab: { A: null, B: null, side: false, showing: 'A' },
 };
 Object.assign(state.layers, prefs.layers || {});
-const persist = () => localStorage.setItem('mm.state.v1', JSON.stringify({ lift: state.lift, baseline: state.baseline, layers: state.layers }));
+const persist = () => localStorage.setItem('mm.state.v1', JSON.stringify({ lift: state.lift, baseline: state.baseline, layers: state.layers, displaySide: state.displaySide }));
 
 const P = () => state.params[state.lift];
 const baselineParams = (lift = state.lift) => {
@@ -441,7 +442,7 @@ function paramHint(p, v) {
       ? `單側示範配重片 ${M.stackKg} kg（${v} 滑輪比）→ 單手實際拉力 ${handKg} kg`
       : `示範配重片 ${M.stackKg} kg（${v} 滑輪比）→ 手上實際拉力 ${handKg} kg`;
   }
-  if (p.key === 'cam') return CAM_HINTS[state.lift]?.[v] || null;
+  if (p.key === 'cam') return CAM_HINTS[state.lift.replace(/^single/, '').replace('curlseated', 'curl').replace('curlprone', 'curl')]?.[v] || null;
   if (p.key === 'friction') {
     return '預設 0 為準靜態參考；設定 μ 時代表向心階段的上限（sinθ + μcosθ），離心時為 sinθ − μcosθ。';
   }
@@ -721,6 +722,13 @@ function renderSave(box) {
 function renderPanel() {
   const box = $('#panel'); box.innerHTML = ''; dataBox = null;
   renderLifts();
+  if (LIFTS[state.lift].unilateral) box.append(el('div', { class: 'side-switch' },
+    el('span', {}, '工作腿'),
+    ...[['R', '右腿'], ['L', '左腿']].map(([side, name]) => el('button', {
+      class: 'chip sm' + (state.displaySide === side ? ' on' : ''),
+      onclick: () => { state.displaySide = side; persist(); renderPanel(); },
+    }, name)),
+    el('span', { class: 'muted' }, '換邊只鏡像畫面，數值相同')));
   const cues = cuesBlock();
   if (cues) box.append(cues);
   box.append(el('div', { class: 'sec' }, '肌肉顯示'), muscleViewControl());
@@ -816,6 +824,9 @@ function frame(now) {
   };
 
   const offA = side ? -0.85 : 0;
+  const flip = LIFTS[lift].unilateral && state.displaySide === 'L' ? -1 : 1;
+  rigA.group.scale.x = flip; ghost.group.scale.x = flip; propsA.scale.x = flip; benchGroup.scale.x = flip;
+  rigB.group.scale.x = flip; propsB.scale.x = flip; benchB.scale.x = flip;
   rigA.group.position.x = offA; ghost.group.position.x = offA; benchGroup.position.x = offA;
   const aLinesA = armLines(res);
   rigA.update(res.pose, {
@@ -934,6 +945,19 @@ function updateData(force) {
   const src = peakA ? peakA.mus : res.mus;
   const box = dataBox; box.innerHTML = '';
   box.append(curveSection());
+  if (LIFTS[state.lift].unilateral) {
+    const working = state.displaySide === 'R' ? '右腿' : '左腿';
+    const resting = state.displaySide === 'R' ? '左腿' : '右腿';
+    const joints = peakA ? peakA.joints : res.joints;
+    box.append(el('div', { class: 'sec' }, '左右負荷'),
+      el('div', { class: 'side-columns' },
+        el('div', { class: 'side-card active' },
+          el('b', {}, `${working}・工作側`),
+          el('span', {}, '模型肌肉需求：顯示於下方'),
+          ...Object.entries(joints).map(([k, v]) => el('span', {}, `${JOINT_NAMES[k]}力矩 ${v.toFixed(1)} N·m`))),
+        el('div', { class: 'side-card idle' },
+          el('b', {}, `${resting}・對側`), el('span', {}, '不出力'), el('span', {}, '不接觸器械負重'))));
+  }
   const showDiff = state.diff && vBase;
   box.append(el('div', { class: 'sec' }, `肌肉相對負荷（模型活化＋被動張力，${state.peak ? '整個動作峰值' : '目前這一幀'}；100%＝整個動作中最高的那一刻）`));
   box.append(el('div', { class: 'legendrow' }, el('span', {}, el('i', { style: 'background:#f28c28' }), '主動'), el('span', {}, el('i', { style: 'background:#a78bfa' }), '被動（拉伸）')));

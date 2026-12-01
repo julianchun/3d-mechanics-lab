@@ -4,7 +4,7 @@ import { shoulderFitVector, shoulderFitScap } from './shoulder-arms.js';
 import { DAS3_SHOULDER } from './das3-shoulder.js';
 import { forearmArm, FOREARM_MUSCLE_SOURCE } from './forearm.js';
 
-export const MODEL_VERSION = '0.14.0';
+export const MODEL_VERSION = '0.15.0';
 export { solveContacts } from './contacts.js';
 // DAS3 實驗組若增加超載或既有問題，預設維持原組；建置時可設 VITE_SHOULDER_PARAMETER_SET=das3。
 export const SHOULDER_PARAMETER_SET = (typeof process !== 'undefined' && process.env.SHOULDER_PARAMETER_SET === 'das3') ||
@@ -1023,6 +1023,16 @@ export const LIFTS = {
     standardNote: '雙手於胸前垂直捧住一顆啞鈴上端、手肘自然下垂靠胸前；前側配重讓軀幹較背蹲直立、膝伸參與比例提高。',
   },
 };
+// 單腿機台沿用雙腿器械與肌肉參數；側別只決定負重份額與畫面上的休息腿。
+for (const [name, base, pose, label] of [
+  ['singlelegext', 'legext', singleLegExtPose, '單腿腿伸機'],
+  ['singlelegcurlseated', 'legcurl', singleLegCurlSeatedPose, '單腿坐姿腿彎舉'],
+  ['singlelegcurlprone', 'legcurl', singleLegCurlPronePose, '單腿俯臥腿彎舉'],
+  ['singlelegpress', 'legpress', singleLegPressPose, '單腿 45° 腿推機'],
+]) {
+  LIFTS[name] = { ...LIFTS[base], name: label, unilateral: { work: 'R' }, pose,
+    params: base === 'legcurl' ? LIFTS[base].params.filter((p) => p.key !== 'posture') : LIFTS[base].params };
+}
 // 握住單手自由物體時，前臂軸向力矩由肌肉平衡。固定／雙手共握的剛體可承受未知反力偶；
 // 旋轉角仍影響肌肉長度，但此軸不加入肌肉平衡方程。
 for (const [name, lift] of Object.entries(LIFTS)) if (lift.dofs.includes('elbExt')) {
@@ -2441,7 +2451,7 @@ function cableLoads(pose, P, W, out) {
 // 機器沿固定方向推回來（胸推機、腿推機）：pose.push = { p, d, region, k }
 function pushLoads(pose, P, W, out) {
   const { p, d, region } = pose.push;
-  const F = (pose.barW * W * (pose.push.k ?? 1)) / 2;
+  const F = pose.barW * W * (pose.push.k ?? 1) * (pose.workSide ? 1 : 0.5);
   out.push({ p, F: mul(d, -F), region, ext: true });
   pose.forceLine = { p, d };
 }
@@ -2534,7 +2544,7 @@ function smithPose(P, e) {
 }
 
 // ---------- 45° 腿推機 ----------
-function legPressPose(P, e) {
+function legPressPose(P, e, workSide = null) {
   const M = MACHINES.legpress;
   const a = rad(M.railDeg), d = [0, Math.sin(a), Math.cos(a)], t = [0, Math.cos(a), -Math.sin(a)];
   const recl = rad(P.seat);
@@ -2566,7 +2576,11 @@ function legPressPose(P, e) {
   pose.barStyle = 'none';
   const sledKg = P.sledKg ?? M.sledKgDefault;
   const mu = P.friction ?? M.railMuDefault;
-  pose.barW = M.platesRatio + sledKg / BODY.mass;
+  if (workSide) pose.workSide = workSide;
+  // 單腿版預設總阻力減半：同一空滑台，示範掛片減少；調整滑台質量仍按實際公斤數生效。
+  pose.barW = pose.workSide
+    ? M.platesRatio * 0.5 + (sledKg - M.sledKgDefault * 0.5) / BODY.mass
+    : M.platesRatio + sledKg / BODY.mass;
   // 腳底壓力中心沿踏板：腳跟 ↔ 前腳掌；滑台沿 45° 軌道方向出力（預設 μ = 0 為準靜態參考；設定 μ 時代表向心上限 sinθ + μcosθ，離心為 sinθ − μcosθ）
   pose.push = { p: add(Q, mul(t, lerp(-0.03, 0.14, P.push))), d, region: 'foot', k: Math.sin(a) + mu * Math.cos(a) };
   pose.armJoints = ['hip', 'knee', 'ankle'];
@@ -2782,7 +2796,7 @@ function pushdownPose(P, e) {
 }
 
 // ---------- 腿伸機／腿彎舉（槓桿＋凸輪）----------
-function kneeMachinePose(P, e, mode) {
+function kneeMachinePose(P, e, mode, workSide = null) {
   const M = mode === 'ext' ? MACHINES.legext : MACHINES.legcurl;
   const lying = mode === 'curl' && P.posture === 'lying';
   const pose = { R: {}, warn: [], ok: true };
@@ -2820,13 +2834,14 @@ function kneeMachinePose(P, e, mode) {
   pose.R.grip = gripPt;
   pose.bar = [0, hip[1], hip[2]];
   pose.barStyle = 'none';
-  pose.barW = M.barRatio;
+  if (workSide) pose.workSide = workSide;
+  pose.barW = M.barRatio * (pose.workSide ? 0.5 : 1);
   // 墊子在小腿前（ext）或後（curl），阻力把小腿往彎曲（ext）／伸直（curl）的方向推
   const flexDir = norm(add(mul(thighDir, -Math.sin(kf)), mul(fT, -Math.cos(kf))));
   const arm = lerp(0.6, 0.95, P.padPos) * BODY.Ls;
   const horiz = Math.hypot(sd[0], sd[2]);
   const cf = camFactor(mode, P.cam ?? M.camDefault, deg(kf), horiz);
-  const tau = (M.camArmM * pose.barW * cf) / 2; // × 體重（N·m／N）
+  const tau = M.camArmM * pose.barW * cf * (pose.workSide ? 1 : 0.5); // × 體重（N·m／N）
   const push = mode === 'ext' ? flexDir : neg(flexDir);
   const p = add(add(knee, mul(sd, arm)), mul(push, -M.padOffset));
   pose.pad = { p, dir: push, arm, tau, region: 'shank' };
@@ -2883,6 +2898,32 @@ function kneeMachinePose(P, e, mode) {
 }
 function legExtPose(P, e) { return kneeMachinePose(P, e, 'ext'); }
 function legCurlPose(P, e) { return kneeMachinePose(P, e, 'curl'); }
+
+function restingOppositeLeg(pose, kind) {
+  const left = mirrorPoints(pose.R);
+  if (kind === 'press') {
+    // 對側腳放在座椅旁的地面，不碰移動滑台；屬教練示範擺位，無指定機型出處。
+    left.ankle = [-BODY.hipHalf - 0.43, 0.1, 0.3];
+    left.knee = ik2(left.hip, left.ankle, BODY.Lt, BODY.Ls, [0, 0.8, 0.4]).mid;
+    left.heel = add(left.ankle, [0, -0.07, -0.07]);
+    left.toe = add(left.ankle, [0, -0.07, 0.18]);
+  } else if (kind === 'prone') {
+    left.ankle = add(left.knee, mul(norm([-0.24, -0.12, -BODY.Ls * 0.9]), BODY.Ls));
+    left.heel = add(left.ankle, [0, 0, -0.06]);
+    left.toe = add(left.ankle, [0, 0, -0.25]);
+  } else {
+    left.ankle = add(left.knee, mul(norm([-0.24, -BODY.Ls * 0.95, 0.12]), BODY.Ls));
+    left.heel = add(left.ankle, [0, 0, -0.06]);
+    left.toe = add(left.ankle, [0, 0, 0.19]);
+  }
+  pose.L = left;
+  pose.visualLegs = { R: pose.R, L: mirrorPoints(left) };
+  return pose;
+}
+function singleLegExtPose(P, e) { return restingOppositeLeg(kneeMachinePose(P, e, 'ext', 'R'), 'seated'); }
+function singleLegCurlSeatedPose(P, e) { return restingOppositeLeg(kneeMachinePose({ ...P, posture: 'seated' }, e, 'curl', 'R'), 'seated'); }
+function singleLegCurlPronePose(P, e) { return restingOppositeLeg(kneeMachinePose({ ...P, posture: 'lying' }, e, 'curl', 'R'), 'prone'); }
+function singleLegPressPose(P, e) { return restingOppositeLeg(legPressPose(P, e, 'R'), 'press'); }
 
 // ---------- 坐姿胸推機 ----------
 // 用臥推的手臂幾何（軀幹座標內相同），整個身體轉 90° 成坐姿；支援直線軌跡與內聚弧線
@@ -4159,6 +4200,14 @@ export function validate(lift, P) {
   for (let i = 0; i <= 12; i++) {
     const p = solvePose(lift, P, i / 12);
     if (!p.ok) return p.conflict || '姿勢不成立';
+    if (LIFTS[lift].unilateral) {
+      const L = p.L;
+      if (!L || !['hip', 'knee', 'ankle', 'heel', 'toe'].every((key) =>
+        Array.isArray(L[key]) && L[key].length === 3 && L[key].every(Number.isFinite)) ||
+        Math.abs(len(sub(L.knee, L.hip)) - BODY.Lt) > 0.03 ||
+        Math.abs(len(sub(L.ankle, L.knee)) - BODY.Ls) > 0.03)
+        return '對側腿姿勢無法成立，請調整器械或身體位置';
+    }
   }
   return null;
 }
