@@ -4529,10 +4529,19 @@ export const SPLIT_REAR_KNEE_LAT_RATIO = 0.55;
 export const SPLIT_NEWTON_TOL = 1e-9;
 export const SPLIT_SHARE_TOL = 0.005;
 export const SPLIT_RESIDUAL_TOL = 1e-6;
+let splitNewtonTolOverride = null;
 
-export function isSplitNewtonConverged(errZ, errX) {
+// 僅供測試注入 Newton 收斂容差（不影響產品預設），用於驗證呼叫端未收斂時必設 pose.ok=false 與中文原因
+export function withSplitNewtonTol(tol, fn) {
+  const prev = splitNewtonTolOverride;
+  splitNewtonTolOverride = tol;
+  try { return fn(); }
+  finally { splitNewtonTolOverride = prev; }
+}
+
+export function isSplitNewtonConverged(errZ, errX, tol = splitNewtonTolOverride ?? SPLIT_NEWTON_TOL) {
   return Number.isFinite(errZ) && Number.isFinite(errX)
-    && Math.abs(errZ) <= SPLIT_NEWTON_TOL && Math.abs(errX) <= SPLIT_NEWTON_TOL;
+    && Math.abs(errZ) <= tol && Math.abs(errX) <= tol;
 }
 
 export function checkSplitFinalizeBalance(fShare, frontShareActual, contactRes) {
@@ -4553,19 +4562,31 @@ export function splitRearForceLineLength(pose) {
   return clamp(1.05 * ((1 - fs) / Math.max(0.25, fs)), 0.35, 1.05);
 }
 
-export function splitBenchClear(pose) {
-  if (!pose.boxes || !pose.boxes.length) return true;
+export function splitBenchIssue(pose) {
+  if (!pose.boxes || !pose.boxes.length) return null;
   const { hip, knee, ankle } = pose.L;
   const pad = pose.boxes[0];
   // 後腳中心須位於凳墊左右邊界內（扣掉半個腳寬 5 cm），避免腳掌懸出凳側
-  if (Math.abs(ankle[0]) > pad.s[0] / 2 - SPLIT_FOOT_HALF_WIDTH) return false;
-  // 骨盆中心須位於凳墊前緣前方（≥ 2 cm），避免臀部後坐壓在凳面上或後膝過度摺疊
-  if (hip[2] < pad.c[2] + pad.s[2] / 2 + 0.02) return false;
-  for (const bx of pose.boxes) {
-    if (segIntersectsBox(knee, ankle, bx, SPLIT_BENCH_CLEAR_MARGIN)) return false;
-    if (segIntersectsBox(hip, knee, bx, SPLIT_BENCH_CLEAR_MARGIN)) return false;
+  if (Math.abs(ankle[0]) > pad.s[0] / 2 - SPLIT_FOOT_HALF_WIDTH) {
+    return '後腳已超出平凳左右邊界，請調整前腳負重比例或站距';
   }
-  return true;
+  // 骨盆中心須位於凳墊前緣前方（≥ 2 cm），避免臀部後坐壓在凳面上或後膝過度摺疊
+  if (hip[2] < pad.c[2] + pad.s[2] / 2 + 0.02) {
+    return '骨盆過於靠近平凳前緣，請加長站距、提高前腳負重比例或減小軀幹前傾';
+  }
+  for (const bx of pose.boxes) {
+    if (segIntersectsBox(knee, ankle, bx, SPLIT_BENCH_CLEAR_MARGIN)) {
+      return '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
+    }
+    if (segIntersectsBox(hip, knee, bx, SPLIT_BENCH_CLEAR_MARGIN)) {
+      return '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
+    }
+  }
+  return null;
+}
+
+export function splitBenchClear(pose) {
+  return splitBenchIssue(pose) === null;
 }
 
 function buildSplitStancePose(lift, P, e, H = 0) {
@@ -4709,9 +4730,11 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     }
     if (benchBoxes) {
       pose.boxes = benchBoxes;
-      pose._benchClear = splitBenchClear(pose);
+      pose._benchIssue = splitBenchIssue(pose);
+      pose._benchClear = pose._benchIssue === null;
       if (!pose._benchClear) pose.ok = false;
     } else {
+      pose._benchIssue = null;
       pose._benchClear = true;
     }
     const segs = bilateralSegmentPoints(pose);
@@ -4763,7 +4786,7 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   // 以實際解出的 (hipZ, dxShift) 求兩腿皆留有餘裕（距極限 ≥ 8 mm）的最高起點高度（Illinois 割線＋二分求平滑精確根至 1e-10 m）
   const reachMargin = (y) => {
     const p = solveAtY(y);
-    if (!p._newtonOk) return -1;
+    if (!p.ok && !p._newtonOk) return -1;
     return (Lleg - 0.008) - Math.max(len(sub(p.R.ankle, p.R.hip)), len(sub(p.L.ankle, p.L.hip)));
   };
   const solveBracketedRoot = (lo, hi, fLo, fHi, fn, tol = 1e-10) => {
@@ -4817,7 +4840,7 @@ function buildSplitStancePose(lift, P, e, H = 0) {
   let yBot = Math.max(BODY.ankleH + 0.18 * heightScale, yTop - targetDrop);
   const botClear = (y) => {
     const pm = solveAtY(y);
-    if (!pm._reachOk || !pm._newtonOk) return -1;
+    if (!pm._reachOk || (!pm.ok && !pm._newtonOk)) return -1;
     return Math.min(pm.L.knee[1], pm.R.knee[1]) - kneeClearY;
   };
   const fBot = botClear(yBot);
@@ -4837,7 +4860,7 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     if (!pose._newtonOk) pose.conflict = '重心與前後腳負重比例無法同時平衡，請調整站距、前傾或前腳負重比例';
     else if (!pose._reachOk) pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
     else if (!pose._rearKneeLatOk) pose.conflict = '後膝左右偏移超出合理範圍，請調整站距、前傾或前腳負重比例';
-    else if (!pose._benchClear) pose.conflict = '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
+    else if (!pose._benchClear) pose.conflict = pose._benchIssue || '後腿小腿或大腿會碰觸平凳，請提高前腳負重比例、加長站距或減小軀幹前傾';
     else if (!kneeFloorOk) pose.conflict = '膝蓋高度過低貼近地面，請減小下蹲深度或調整站距與前腳負重比例';
     else pose.conflict = '前後站距過長或前腳負重比例過高，雙腿無法同時到達支撐點';
   }
@@ -5023,6 +5046,17 @@ function minimizeSplitHOnPose(lift, P, pose, hMax, hTol) {
 const SPLIT_CACHE = new Map();
 const SPLIT_H_PROFILE_CACHE = new Map();
 const SPLIT_H_KNOTS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+const SPLIT_TRANSITION_ETOL = 0.005;
+const SPLIT_CURVE_ETOL = 0.015;
+const SPLIT_CURVE_HTOL = 0.8;
+const SPLIT_JUMP_EXACT_DH = 1.5;
+
+function splitBoundState(s, hMax) {
+  if (s.poseInvalid) return null;
+  if (Math.abs(s.H - hMax) <= 1e-2) return 1;
+  if (Math.abs(s.H + hMax) <= 1e-2) return -1;
+  return 0;
+}
 
 function splitParamKey(lift, P) {
   return JSON.stringify([
@@ -5059,13 +5093,19 @@ function solveSplitHAtE(lift, P, e, hMax, initH = 0) {
       converged = true;
       break;
     }
-    // 更新變號區間（保證單調收斂）
-    if (prevR !== null && ((prevR < 0 && r > 0) || (prevR > 0 && r < 0))) {
-      if (prevH < H) { brLo = prevH; brRLo = prevR; brHi = H; brRHi = r; }
-      else { brLo = H; brRLo = r; brHi = prevH; brRHi = prevR; }
-    } else if (brLo !== null) {
+    // 更新變號區間（一旦建立即單調縮小，保證收斂）
+    if (brLo !== null) {
       if ((brRLo < 0 && r > 0) || (brRLo > 0 && r < 0)) { brHi = H; brRHi = r; }
       else { brLo = H; brRLo = r; }
+      // 若變號區間寬度已縮至 outerTol 以內且兩側殘差屬 QP 正規化微階梯（≤ 0.1 N），取區間中點結束
+      if (brHi - brLo <= outerTol && Math.abs(brRLo) <= 0.1 && Math.abs(brRHi) <= 0.1) {
+        H = 0.5 * (brLo + brHi);
+        converged = true;
+        break;
+      }
+    } else if (prevR !== null && ((prevR < 0 && r > 0) || (prevR > 0 && r < 0))) {
+      if (prevH < H) { brLo = prevH; brRLo = prevR; brHi = H; brRHi = r; }
+      else { brLo = H; brRLo = r; brHi = prevH; brRHi = prevR; }
     }
     // 優先使用方向正確的割線法加速；若斜率反號或超出範圍，改探測邊界建立必含根的變號區間（介值定理保證收斂）
     let cand = nextH;
@@ -5097,21 +5137,82 @@ function solveSplitHAtE(lift, P, e, hMax, initH = 0) {
 function getSplitHProfile(lift, P, hMax) {
   const pKey = splitParamKey(lift, P);
   if (SPLIT_H_PROFILE_CACHE.has(pKey)) return SPLIT_H_PROFILE_CACHE.get(pKey);
-  const knots = [];
+  const baseKnots = [];
   let warmH = 0;
   for (const ek of SPLIT_H_KNOTS) {
     const s = solveSplitHAtE(lift, P, ek, hMax, warmH);
-    knots.push(s);
+    baseKnots.push({ e: ek, s });
     if (!s.poseInvalid) warmH = s.H;
   }
-  const profile = { knots };
+  const allKnots = [...baseKnots];
+
+  const bisectTransition = (loNode, hiNode) => {
+    let lo = loNode, hi = hiNode;
+    const bLo = splitBoundState(lo.s, hMax);
+    while (hi.e - lo.e > SPLIT_TRANSITION_ETOL) {
+      const midE = 0.5 * (lo.e + hi.e);
+      const midS = solveSplitHAtE(lift, P, midE, hMax, 0);
+      const midNode = { e: midE, s: midS };
+      allKnots.push(midNode);
+      const bMid = splitBoundState(midS, hMax);
+      if (bMid === null) break;
+      if (bMid === bLo) lo = midNode;
+      else hi = midNode;
+    }
+  };
+
+  const refineCurved = (lo, hi) => {
+    if (hi.e - lo.e <= SPLIT_CURVE_ETOL) return;
+    const midE = 0.5 * (lo.e + hi.e);
+    const midS = solveSplitHAtE(lift, P, midE, hMax, 0.5 * (lo.s.H + hi.s.H));
+    const midNode = { e: midE, s: midS };
+    allKnots.push(midNode);
+    const bLo = splitBoundState(lo.s, hMax);
+    const bMid = splitBoundState(midS, hMax);
+    if (bMid === null) return;
+    if (bMid !== bLo) {
+      bisectTransition(lo, midNode);
+      bisectTransition(midNode, hi);
+      return;
+    }
+    if (Math.abs(midS.H - 0.5 * (lo.s.H + hi.s.H)) > SPLIT_CURVE_HTOL) {
+      refineCurved(lo, midNode);
+      refineCurved(midNode, hi);
+    }
+  };
+
+  // 相鄰固定節點的摩擦錐觸界狀態不同時，二分 e 至 ≤ 0.005 找出轉折點；
+  // 內部區間若二階差分顯著（|Δ²H| > 4 N）或起點段陡變（|ΔH| > 5 N），亦對中點做自適應細分至偏差 ≤ 0.8 N（最細 ≤ 0.015）
+  for (let i = 0; i < baseKnots.length - 1; i++) {
+    const lo = baseKnots[i], hi = baseKnots[i + 1];
+    const bLo = splitBoundState(lo.s, hMax), bHi = splitBoundState(hi.s, hMax);
+    if (bLo === null || bHi === null) continue;
+    if (bLo !== bHi) {
+      bisectTransition(lo, hi);
+      continue;
+    }
+    if (bLo !== 0) continue;
+    const dH = Math.abs(hi.s.H - lo.s.H);
+    const d2L = i > 0 && !baseKnots[i - 1].s.poseInvalid
+      ? Math.abs(baseKnots[i - 1].s.H - 2 * lo.s.H + hi.s.H) : 0;
+    const d2R = i < baseKnots.length - 2 && !baseKnots[i + 2].s.poseInvalid
+      ? Math.abs(lo.s.H - 2 * hi.s.H + baseKnots[i + 2].s.H) : 0;
+    if (Math.max(d2L, d2R) > 4.0 || (i === 0 && dH > 5.0)) {
+      refineCurved(lo, hi);
+    }
+  }
+  allKnots.sort((a, b) => a.e - b.e);
+  const profile = {
+    es: allKnots.map((k) => k.e),
+    knots: allKnots.map((k) => k.s),
+  };
   if (SPLIT_H_PROFILE_CACHE.size >= 32) SPLIT_H_PROFILE_CACHE.clear();
   SPLIT_H_PROFILE_CACHE.set(pKey, profile);
   return profile;
 }
 
 function solveSplitStance(lift, P, e, opt = {}) {
-  const useCache = opt.fixedH === undefined && !opt.exact;
+  const useCache = opt.fixedH === undefined && !opt.exact && splitNewtonTolOverride === null;
   const key = useCache ? splitCacheKey(lift, P, e, opt.fixedH) : null;
   if (key && SPLIT_CACHE.has(key)) return SPLIT_CACHE.get(key);
 
@@ -5165,20 +5266,26 @@ function solveSplitStance(lift, P, e, opt = {}) {
     return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
 
-  // 每組參數於 9 個固定 e 節點（0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1）精確解出最佳 H；非節點採線性內插（姿勢與平衡仍逐幀精確求解）
+  // 每組參數於 9 個固定 e 節點（0, 0.125, …, 1）精確求解最佳 H；相鄰節點摩擦錐觸界狀態不同時，
+  // 於該區間二分 e 至 ≤ 0.005 補入轉折節點後再分段線性內插（若仍落入寬 ≤ 0.005 且跨界陡跳 > 1.5 N 的子區間則改精確求解；姿勢與平衡皆逐幀精確求解）
   const profile = getSplitHProfile(lift, P, hMax);
   const ec = clamp(e, 0, 1);
-  const idx = SPLIT_H_KNOTS.findIndex((k) => Math.abs(k - ec) <= 1e-9);
+  const idx = profile.es.findIndex((k) => Math.abs(k - ec) <= 1e-9);
   if (idx >= 0) {
     const s = profile.knots[idx];
     return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
-  const seg = Math.min(SPLIT_H_KNOTS.length - 2, Math.floor(ec * (SPLIT_H_KNOTS.length - 1)));
-  const e0 = SPLIT_H_KNOTS[seg], e1 = SPLIT_H_KNOTS[seg + 1];
+  let seg = 0;
+  while (seg < profile.es.length - 2 && profile.es[seg + 1] < ec) seg++;
+  const e0 = profile.es[seg], e1 = profile.es[seg + 1];
   const frac = (ec - e0) / (e1 - e0);
   const s0 = profile.knots[seg], s1 = profile.knots[seg + 1];
   if (s0.poseInvalid || s1.poseInvalid) {
     const s = solveSplitHAtE(lift, P, ec, hMax, s0.poseInvalid ? s1.H : s0.H);
+    return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
+  }
+  if (splitBoundState(s0, hMax) !== splitBoundState(s1, hMax) && Math.abs(s1.H - s0.H) > SPLIT_JUMP_EXACT_DH) {
+    const s = solveSplitHAtE(lift, P, ec, hMax, 0);
     return finalize(s.H, s.outerIters, s.outerTol, s.unimodal, false);
   }
   const hInterp = clamp(lerp(s0.H, s1.H, frac), -hMax, hMax);

@@ -999,9 +999,9 @@ function drawLegend() {
   }[mode] || 'linear-gradient(90deg,#c3c5cc,#f6d55c,#f28c28,#d7301f,#8b0000)';
   const ends = { diff: ['減少', '增加'], length: ['縮短', '拉長'] }[mode] || ['0', '100%'];
   const labelBasis = {
-    total: '3D 標籤 100%＝本模式總受力峰值',
-    active: '3D 標籤 100%＝本模式主動峰值',
-    passive: '3D 標籤 100%＝本模式被動峰值',
+    total: '肌肉標籤 100%＝目前顯示肌群全程最大總受力；力臂 100%＝目前最長力臂',
+    active: '肌肉標籤 100%＝目前顯示肌群全程最大主動受力；力臂 100%＝目前最長力臂',
+    passive: '肌肉標籤 100%＝目前顯示肌群全程最大被動受力；力臂 100%＝目前最長力臂',
   }[mode];
   lg.innerHTML = '';
   lg.append(el('span', {}, ends[0]), el('span', { class: 'bar', style: `background:${grad}` }), el('span', {}, ends[1]));
