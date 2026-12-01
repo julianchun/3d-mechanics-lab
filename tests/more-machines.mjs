@@ -57,6 +57,30 @@ for (const body of bodies) withBody(body, () => {
       `${body.heightM} m 腰帶蹲扶手 ${handAssist} kg 單調分攤`);
     prevHand = pose.support.hand[1]; prevFoot = pose.support.foot[1]; prevVasti = r.mus.vasti.a;
   }
+
+  const pend = defaultParams('pendulumsquat');
+  let prevLoad = Infinity, prevAlpha = Infinity;
+  for (let i = 0; i <= 20; i++) {
+    const e = i / 20;
+    const res = analyze('pendulumsquat', pend, e);
+    const { pose } = res;
+    assert.ok(pose.ok, `${body.heightM} m 鐘擺蹲 e=${e} 姿勢可達`);
+    assert.ok(pose.contacts?.ok, `${body.heightM} m 鐘擺蹲 e=${e} 接觸求解通過`);
+    const maxRes = Math.max(...pose.contacts.residual.F.map(Math.abs), ...pose.contacts.residual.M.map(Math.abs));
+    assert.ok(maxRes <= 1e-9, `${body.heightM} m 鐘擺蹲 e=${e} 平衡殘差`);
+    const padN = pose.support.N[1] * pose.f[1] + pose.support.N[2] * pose.f[2];
+    assert.ok(padN > 0, `${body.heightM} m 鐘擺蹲 e=${e} 背墊為正向受壓`);
+    assert.ok(pose.pendulumAlpha < prevAlpha && pose.effectiveLoadKg < prevLoad,
+      `${body.heightM} m 鐘擺蹲 e=${e} 擺角與上重下輕阻力應單調下降`);
+    prevAlpha = pose.pendulumAlpha; prevLoad = pose.effectiveLoadKg;
+  }
+  const pend0 = analyze('pendulumsquat', pend, 0);
+  const pend1 = analyze('pendulumsquat', pend, 1);
+  assert.ok(pend1.pose.phi > pend0.pose.phi, `${body.heightM} m 鐘擺蹲背墊應隨擺臂轉動`);
+  if (Math.abs(body.heightM - 1.75) < 1e-6) {
+    assert.ok(Math.abs(pend0.pose.effectiveLoadKg - 70) < 0.2, '預設身材頂端等效阻力維持 70 kg');
+    assert.ok(pend1.dem.trunkExt > 0, '預設身材底點軀幹伸展需求應為正');
+  }
 });
 
-console.log('新增器械握把軌跡、腰帶深蹲平衡與扶手輔助、T 槓圓弧 PASS');
+console.log('新增器械握把軌跡、腰帶深蹲平衡與扶手輔助、鐘擺深蹲接觸與阻力曲線、T 槓圓弧 PASS');
