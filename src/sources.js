@@ -47,6 +47,7 @@ const REFS = {
   hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat', tag: '原廠規格' },
   wo2026072887: { authors: 'Life Fitness, LLC', year: 2026, title: 'Pendulum squat exercise machines（WO2026072887A3）', venue: 'WIPO 專利申請', url: 'https://patents.google.com/patent/WO2026072887A3/en', tag: '專利公開' },
   joseph2020: { authors: 'Joseph L, Reilly J, Sweezey K, Waugh R, Carlson LA, Lawrence MA', year: 2020, title: 'Activity of Trunk and Lower Extremity Musculature: Comparison Between Parallel Back Squats and Belt Squats', venue: 'J Hum Kinet, 72:223–228', url: 'https://pubmed.ncbi.nlm.nih.gov/32269663/', tag: 'PubMed 32269663' },
+  layer2018: { authors: 'Layer JS, Grenz C, Hinshaw TJ, Smith DT, Barrett SF, Dai B', year: 2018, title: 'Kinetic Analysis of Isometric Back Squats and Isometric Belt Squats', venue: 'J Strength Cond Res, 32(12):3301–3309', url: 'https://pubmed.ncbi.nlm.nih.gov/30273281/', tag: 'PubMed 30273281' },
   lf_seatedpress: { authors: 'Life Fitness', year: null, title: 'Insignia Series Seated Leg Press', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press', tag: '原廠規格' },
   lf_row: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Iso-Lateral Row', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row', tag: '原廠規格' },
   rogue_indytbar: { authors: 'Rogue Fitness', year: null, title: 'Rogue Indy T-Bar Row', venue: '原廠產品頁', url: 'https://www.roguefitness.com/rogue-indy-t-bar-row-kit', tag: '原廠規格' },
@@ -435,11 +436,11 @@ export const SOURCES = {
   },
   'belt-squat': {
     assumptions: [
-      '獨立姿勢以「人＋骨盆下 12 cm 腰帶負重」合力通過足中段為平衡原則，先以膝前移（小腿前傾上限 45°，受個人踝背屈上限約束）平衡、再以軀幹前傾吸收（採深蹲通用的 85° 上限與軀幹—大腿 165° 非穿透上限，不分有無踝上限）；深位（預設 1.75 m 有 13/41 點）仍受骨盆垂直負重幾何限制而偏足中段後方（最差 5.0 cm，預設參數下仍落於腳掌內，加重或收緊踝上限時超出腳掌即立即警告）。',
-      '扶手輔助（雙手合計）預設 0 kg（只扶不出力）；大於 0 時手力固定為設定值（上限總重 50%，超限截斷並提示），當已知外力併入全身平衡，只用雙腳求壓力中心且不改動手力湊平衡。',
+      '獨立姿勢以明確技術參數「軀幹前傾」（0–45°，預設 15° 為教練原則／未有出處，隨深度線性前傾 phi = torso·e）控制上半身，小腿前傾在踝活動度上限（45°，受個人踝背屈上限約束）內依「人＋骨盆下 12 cm 腰帶負重」足中段平衡求出；仍達不到足中段時依實際壓力中心 pose.cop 顯示偏移與達到足中段所需的扶手垂直力（預設 1.75 m 有 25/41 點偏離足中段 > 1 cm、其中 10 點略超出腳跟 0.9 cm，一超出腳掌邊界即立即警告）。',
+      '扶手輔助（雙手合計）預設 0 kg（只扶不出力）；大於 0 時手力固定為設定值（上限總重 50%，超限截斷並提示），當已知外力併入全身平衡，只用雙腳求壓力中心且不改動手力湊平衡；未計入水平拉扶手力。',
       'Hammer Strength 原廠提供四掛點起始阻力 28–34 kg；腰帶垂直向下力線、預設 60 kg、掛點槓桿比 1:1 及扶手座標均未查證。',
-    ], refs: ['hs_beltsquat', 'joseph2020', 'escamilla2001_var'],
-    trendNote: 'Joseph 2020 顯示腰帶深蹲較背蹲顯著降低下背、核心、臀大肌（峰值 −32%）與臀中肌（峰值 −55%）肌電，股四頭肌活化相近；非本特定機台力矩校準。',
+    ], refs: ['hs_beltsquat', 'joseph2020', 'layer2018', 'escamilla2001_var'],
+    trendNote: 'Joseph 2020 與 Layer 2018 顯示腰帶深蹲較背蹲顯著降低下背力矩與腰背、核心、臀大肌（峰值 −32%）、臀中肌（峰值 −55%）肌電，股四頭肌活化相近；均未規定軀幹前傾角，亦非本特定機台力矩校準。',
   },
   'pendulum-squat': {
     assumptions: [
