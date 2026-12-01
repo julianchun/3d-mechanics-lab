@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {
   analyze, analyzeBilateral, analyzeSplitAtH, BODY, checkSplitFinalizeBalance, createBody, defaultParams,
   isSplitNewtonConverged, LIFTS, reoptimizeSplitHOnPose, solveSplitHExact, SPLIT_BENCH_CLEAR_MARGIN,
-  SPLIT_FOOT_HALF_WIDTH, SPLIT_FRICTION_MU, SPLIT_REAR_KNEE_LAT_RATIO, splitBenchClear,
-  splitRearForceLineLength, validate, withBody,
+  SPLIT_FOOT_HALF_WIDTH, SPLIT_FRICTION_MU, SPLIT_REAR_KNEE_LAT_RATIO, splitBenchClear, splitBenchIssue,
+  splitRearForceLineLength, validate, withBody, withSplitNewtonTol,
 } from '../src/biomech.js';
 
 const SPLIT_LIFTS = ['splitsquat', 'bulgariansplitsquat', 'staticlunge'];
@@ -163,8 +163,8 @@ for (const body of bodies) withBody(body, () => {
     const pHard = { ...defaultParams('bulgariansplitsquat'), stride: 0.35, frontShare: 0.86, torso: 1, load: 32, depth: 0.06 };
     const rHard = solveSplitHExact('bulgariansplitsquat', pHard, 0.135);
     assertValidSplitState(rHard, 'bulgariansplitsquat', pHard, '複審 5 難收斂點');
-    assert.ok(rHard.contacts.outerIters >= 15 && rHard.contacts.outerIters <= 50,
-      `複審 5 難收斂點外層迭代應在合理範圍內收斂（實際 ${rHard.contacts.outerIters}）`);
+    assert.ok(rHard.contacts.outerIters <= 50,
+      `複審 5 難收斂點外層迭代應於上限 50 次內收斂（實際 ${rHard.contacts.outerIters}）`);
     const reoptHard = reoptimizeSplitHOnPose('bulgariansplitsquat', pHard, rHard.pose, rHard.contacts.hMax);
     assert.ok(Math.abs(reoptHard.H - rHard.contacts.H) <= 1e-4,
       `複審 5 最終姿勢重解 H 應一致 (${reoptHard.H} vs ${rHard.contacts.H})`);
@@ -189,6 +189,20 @@ for (const body of bodies) withBody(body, () => {
   assert.ok(typeof frcErr === 'string' && frcErr.includes('殘差'), `合力殘差 > 1e-6 應回報中文原因：${frcErr}`);
   const warnErr = checkSplitFinalizeBalance(0.70, 0.70, { ok: false, residual: { F: [0, 0, 0], M: [0, 0, 0] }, warnings: ['超出摩擦錐'] });
   assert.ok(typeof warnErr === 'string' && warnErr.includes('摩擦錐'), `contactRes.ok=false 應回報原因：${warnErr}`);
+
+  // 端對端（Newton 呼叫端測試接縫）：注入不可能達成的容差，驗證 solveAtY 呼叫端未收斂時必設 pose.ok=false 與中文原因
+  // （若將 biomech.js 的 newtonOk 寫死為 true 或刪掉 else cur.pose.ok = false，此測試必失敗）
+  withSplitNewtonTol(-1, () => {
+    const rNewtonFail = analyzeSplitAtH('splitsquat', defaultParams('splitsquat'), 0.5, 100);
+    assert.equal(rNewtonFail.pose._reachOk, true, 'Newton 接縫案例雙腿幾何應可及');
+    assert.equal(rNewtonFail.pose._newtonOk, false, 'Newton 容差注入為負時 _newtonOk 應為 false');
+    assert.equal(rNewtonFail.pose.ok, false, 'Newton 未收斂時呼叫端必須將 pose.ok 設為 false');
+    assert.ok(typeof rNewtonFail.pose.conflict === 'string' && rNewtonFail.pose.conflict.includes('平衡'),
+      `Newton 未收斂應回報中文平衡原因：${rNewtonFail.pose.conflict}`);
+    const vNewtonFail = validate('splitsquat', defaultParams('splitsquat'));
+    assert.ok(typeof vNewtonFail === 'string' && vNewtonFail.includes('平衡'),
+      `Newton 未收斂時 validate 應擋下並回報中文平衡原因：${vNewtonFail}`);
+  });
 
   // 端對端：固定 H 超出摩擦錐時，姿勢幾何與 Newton 皆成立，只能被 finalize 平衡檢查擋下
   const rOverH = analyzeSplitAtH('splitsquat', defaultParams('splitsquat'), 0.5, 500);
@@ -216,11 +230,15 @@ for (const body of bodies) withBody(body, () => {
   assert.equal(baseBulg.pose.boxes.some((bx) => segIntersectsBox(thighHitPose.L.hip, thighHitPose.L.knee, bx, SPLIT_BENCH_CLEAR_MARGIN)),
     true, '合成大腿穿凳案例的大腿線段必須碰凳');
   assert.equal(splitBenchClear(thighHitPose), false, '僅大腿線段碰觸凳體時 splitBenchClear 必須回傳 false');
+  const thighReason = splitBenchIssue(thighHitPose);
+  assert.ok(typeof thighReason === 'string' && thighReason.includes('小腿或大腿') && thighReason.includes('平凳'),
+    `大腿穿凳應回報專屬中文原因：${thighReason}`);
   const thighClearPose = {
     boxes: baseBulg.pose.boxes,
     L: { ...thighHitPose.L, knee: [-0.10, padTopY - 0.10, padFrontZ + 0.08] },
   };
   assert.equal(splitBenchClear(thighClearPose), true, '大腿移出凳體淨空後 splitBenchClear 應回傳 true');
+  assert.equal(splitBenchIssue(thighClearPose), null, '淨空成立時 splitBenchIssue 應回傳 null');
   const overhangPose = {
     boxes: baseBulg.pose.boxes,
     L: {
@@ -234,6 +252,26 @@ for (const body of bodies) withBody(body, () => {
   assert.equal(baseBulg.pose.boxes.some((bx) => segIntersectsBox(overhangPose.L.hip, overhangPose.L.knee, bx, SPLIT_BENCH_CLEAR_MARGIN)),
     false, '合成懸側案例的大腿不應碰凳');
   assert.equal(splitBenchClear(overhangPose), false, '後踝超出凳墊左右邊界（扣半腳寬）時 splitBenchClear 應回傳 false');
+  const overhangReason = splitBenchIssue(overhangPose);
+  assert.ok(typeof overhangReason === 'string' && overhangReason.includes('左右邊界') && overhangReason.includes('平凳'),
+    `後踝超出凳側應回報獨立中文原因：${overhangReason}`);
+  const hipNearBenchPose = {
+    boxes: baseBulg.pose.boxes,
+    L: {
+      hip: [-0.10, padTopY + 0.25, padFrontZ + 0.01], // 距凳前緣僅 1 cm（< 2 cm 下限）
+      knee: [-0.10, padTopY + 0.10, padFrontZ + 0.12],
+      ankle: [-0.10, padTopY + 0.08, padFrontZ - 0.04],
+    },
+  };
+  assert.equal(baseBulg.pose.boxes.some((bx) => segIntersectsBox(hipNearBenchPose.L.knee, hipNearBenchPose.L.ankle, bx, SPLIT_BENCH_CLEAR_MARGIN)),
+    false, '合成髖近凳緣案例的小腿不應碰凳');
+  assert.equal(baseBulg.pose.boxes.some((bx) => segIntersectsBox(hipNearBenchPose.L.hip, hipNearBenchPose.L.knee, bx, SPLIT_BENCH_CLEAR_MARGIN)),
+    false, '合成髖近凳緣案例的大腿不應碰凳');
+  assert.equal(splitBenchClear(hipNearBenchPose), false, '髖位於凳前緣 2 cm 內時 splitBenchClear 應回傳 false');
+  const hipReason = splitBenchIssue(hipNearBenchPose);
+  assert.ok(typeof hipReason === 'string' && hipReason.includes('骨盆') && hipReason.includes('前緣') && hipReason.includes('平凳'),
+    `髖過於靠近平凳前緣應回報獨立中文原因：${hipReason}`);
+  assert.equal(new Set([thighReason, overhangReason, hipReason]).size, 3, '三種平凳衝突原因須各自獨立');
 
   // 2g. 後腳反力線共用長度函式檢核（前腳 > 75% 時固定在下限 0.35 m）
   near(splitRearForceLineLength({ contacts: { frontShareActual: 0.70 } }), 0.45, 'fs=0.70 後腳反力線長');
@@ -277,8 +315,8 @@ for (const body of bodies) withBody(body, () => {
 });
 // 鎖住掃描總數與可達／擋下下限（實測 4050 點中可達 3615、淨空／平衡擋下 435），避免淨空或平衡檢查靜默失效
 assert.equal(sweepCount, 4050, `掃描總點數應為 4050（實際 ${sweepCount}）`);
-assert.ok(sweepOk >= 3500 && sweepRejected >= 400,
-  `掃描可達／擋下數量異常：可達 ${sweepOk}（下限 3500）、擋下 ${sweepRejected}（下限 400）`);
+assert.ok(sweepOk >= 3605 && sweepRejected >= 430,
+  `掃描可達／擋下數量異常：可達 ${sweepOk}（下限 3605）、擋下 ${sweepRejected}（下限 430）`);
 
 // 4. H 局部最優（H±δ 成本不更低，除非碰到摩擦錐邊界）與最終姿勢重解 H 一致性檢查（涵蓋內部最優、負 H 與邊界解）。
 const hOptCases = [
@@ -323,20 +361,21 @@ for (const [lift, P, e, label] of hOptCases) {
   assert.ok(Math.abs(cInterp - cOpt) <= 0.005,
     `${label} 內插與精確成本差過大 (${cInterp.toFixed(5)} vs ${cOpt.toFixed(5)})`);
 }
-// 4b. 9 節點內插誤差檢查：逐一取 8 個內插區間中點（0.0625..0.9375），比較 H、前後腿髖／膝力矩與總成本對精確解的誤差。
-// 容差依 9 節點實測上限訂定（平滑內部曲線實測 dH ≤ 0.46 N、力矩 ≤ 0.27 N·m、成本 ≤ 0.0001；陡變近邊界曲線實測 dH ≤ 7.37 N、力矩 ≤ 2.86 N·m、成本 ≤ 0.0156）；
-// 若將節點退化為 [0, 1]，平滑曲線實測誤差升至 dH ≈ 4–10 N、力矩 ≈ 1.5–7.3 N·m、成本 ≈ 0.011，此區段必會失敗。
-const INTERP_MIDPOINTS = [0.0625, 0.1875, 0.3125, 0.4375, 0.5625, 0.6875, 0.8125, 0.9375];
+// 4b. 分段內插誤差檢查（9 固定節點＋摩擦錐轉折二分與曲率自適應細分）：
+// 逐一取 8 個非二進分點（保證走內插路徑），比較 H、前後腿髖／膝力矩與總成本對精確解的誤差。
+// 注意：下方各組容差僅針對所列測試案例訂定，**並非**全滑桿空間的全域上限（1,100 組隨機抽樣 × 49 點所見最大誤差見 methods.md）。
+// 若將節點退化為 [0, 1] 並停用細分，平滑曲線誤差將升至 dH ≈ 4–10 N、力矩 ≈ 1.5–7.3 N·m，此區段必會失敗。
+const INTERP_SAMPLES = [0.05, 0.19, 0.31, 0.44, 0.57, 0.69, 0.81, 0.94];
 const interpCases = [
   ['splitsquat', defaultParams('splitsquat'), '分腿蹲預設', { dH: 0.5, dMom: 0.4, dCost: 0.001 }],
   ['splitsquat', { ...defaultParams('splitsquat'), stride: 0.42, torso: 10, frontShare: 0.90 }, '分腿蹲 fs=0.90', { dH: 0.6, dMom: 0.4, dCost: 0.001 }],
   ['bulgariansplitsquat', { ...defaultParams('bulgariansplitsquat'), stride: 0.42, torso: 0, frontShare: 0.90 }, '保加利亞 fs=0.90 直立', { dH: 0.5, dMom: 0.3, dCost: 0.001 }],
-  ['bulgariansplitsquat', { ...defaultParams('bulgariansplitsquat'), stride: 0.34, torso: 25, frontShare: 0.60 }, '保加利亞陡變內部點', { dH: 8.0, dMom: 3.5, dCost: 0.02 }],
+  ['bulgariansplitsquat', { ...defaultParams('bulgariansplitsquat'), stride: 0.34, torso: 25, frontShare: 0.60 }, '保加利亞陡變內部點（非全域上限）', { dH: 1.0, dMom: 0.6, dCost: 0.002 }],
   ['staticlunge', { ...defaultParams('staticlunge'), frontShare: 0.90 }, '弓步 fs=0.90', { dH: 0.5, dMom: 0.3, dCost: 0.001 }],
 ];
 let interpChecks = 0;
 for (const [lift, P, label, tol] of interpCases) {
-  for (const e of INTERP_MIDPOINTS) {
+  for (const e of INTERP_SAMPLES) {
     const exact = solveSplitHExact(lift, P, e);
     if (!exact.pose.ok) continue;
     const interp = analyze(lift, P, e);
@@ -355,7 +394,42 @@ for (const [lift, P, label, tol] of interpCases) {
     interpChecks++;
   }
 }
-assert.ok(interpChecks >= 36, `內插中點檢核點數不足（實際 ${interpChecks}）`);
+assert.ok(interpChecks >= 36, `內插檢核點數不足（實際 ${interpChecks}）`);
+
+// 4c. 審查必修 1 重現組合（跨摩擦錐轉折點陡跳）：e∈[0,1] 每 0.01 取點，要求 |ΔH| ≤ 2 N、各關節力矩差 ≤ 1.5 N·m
+{
+  const reproBody = createBody({ heightM: 1.878, massKg: 58.4, sex: 'male' });
+  const pRepro = { ...defaultParams('bulgariansplitsquat'), stride: 0.35, frontShare: 0.61, torso: 31, load: 30, depth: 0.45 };
+  withBody(reproBody, () => {
+    assert.equal(validate('bulgariansplitsquat', pRepro), null, '審查必修 1 重現組合 validate 應通過');
+    for (let i = 0; i <= 100; i++) {
+      const e = i / 100;
+      const exact = solveSplitHExact('bulgariansplitsquat', pRepro, e);
+      const interp = analyze('bulgariansplitsquat', pRepro, e);
+      assertValidSplitState(interp, 'bulgariansplitsquat', pRepro, `審查重現@${e.toFixed(2)}`);
+      const dH = Math.abs(interp.contacts.H - exact.contacts.H);
+      assert.ok(dH <= 2.0, `審查重現@${e.toFixed(2)} |ΔH|=${dH.toFixed(3)} N > 2 N`);
+      for (const side of ['R', 'L']) {
+        for (const [axis, exVal] of Object.entries(exact[side].dem)) {
+          const dMom = Math.abs(interp[side].dem[axis] - exVal);
+          assert.ok(dMom <= 1.5, `審查重現@${e.toFixed(2)} ${side}.${axis} 力矩差 ${dMom.toFixed(3)} > 1.5 N·m`);
+        }
+      }
+    }
+  });
+  // 起點段非觸界陡彎案例（鎖定曲率自適應細分）
+  const steepBody = createBody({ heightM: 1.977, massKg: 95.8, sex: 'female' });
+  const pSteep = { stride: 0.36, frontShare: 0.62, torso: 31, depth: 0.96, load: 22, brace: 0.3, prefGA: -0.88, prefGH: -0.46 };
+  withBody(steepBody, () => {
+    for (const e of [2 / 48, 3 / 48]) {
+      const exact = solveSplitHExact('staticlunge', pSteep, e);
+      const interp = analyze('staticlunge', pSteep, e);
+      const dH = Math.abs(interp.contacts.H - exact.contacts.H);
+      const dHip = Math.max(Math.abs(interp.R.dem.hipExt - exact.R.dem.hipExt), Math.abs(interp.L.dem.hipExt - exact.L.dem.hipExt));
+      assert.ok(dH <= 2.0 && dHip <= 1.5, `起點段陡彎@${e.toFixed(4)} 誤差超限 (dH=${dH.toFixed(2)}, dHip=${dHip.toFixed(2)})`);
+    }
+  });
+}
 
 // 確認負 H 案例確實出現負值（驗證介面負向文字分支有真實物理場景）
 assert.ok(solveSplitHExact('splitsquat', { ...defaultParams('splitsquat'), stride: 0.30, torso: 0, frontShare: 0.90 }, 0).contacts.H < -5,
