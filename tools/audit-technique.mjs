@@ -18,6 +18,22 @@ const knownModel = new Set(['cg-bench', 'db-bench-incline', 'reverse-deck', 'mac
 const deg = (x) => x * 180 / Math.PI;
 const fmt = (x, n = 1) => Number(x).toFixed(n);
 const esc = (s) => String(s).replaceAll('|', '／').replaceAll('\n', ' ');
+const summarizeWarnings = (results) => {
+  const groups = new Map();
+  for (const r of results) {
+    for (const w of r.pose.warn || []) {
+      const key = w.replace(/（超過總重 \d+% 扶手上限）/g, '').replace(/\d+(?:\.\d+)?/g, '#');
+      const score = Number((w.match(/\d+(?:\.\d+)?/) || [0])[0]);
+      const cur = groups.get(key);
+      if (!cur) groups.set(key, { text: w, score, count: 1 });
+      else {
+        cur.count++;
+        if (score > cur.score) { cur.text = w; cur.score = score; }
+      }
+    }
+  }
+  return [...groups.values()].map((g) => g.count > 1 ? `${g.text}（${g.count} 點）` : g.text);
+};
 const active = CATALOG.filter((c) => !c.planned);
 // 規劃中（planned）的項目可預先保留目標肌群資料，但不列入稽核。
 const plannedIds = new Set(CATALOG.filter((c) => c.planned).map((c) => c.id));
@@ -60,7 +76,7 @@ for (const entry of active) {
   const missed = ranks.filter((g) => g.rank > 3);
   const targetOrder = pattern.targetOrder?.map((name) => ranks.find((g) => g.name === name));
   const orderFailed = targetOrder?.some((g, i) => i > 0 && targetOrder[i - 1].rank >= g.rank) ?? false;
-  const warnings = [...new Set(results.flatMap((r) => r.pose.warn || []))];
+  const warnings = summarizeWarnings(results);
   const rom = [...new Set(results.flatMap((r) => Object.values(r.rom || {})))];
   const badPose = results.filter((r) => !r.pose.ok);
   let cop = null;

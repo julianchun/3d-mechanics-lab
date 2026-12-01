@@ -1055,10 +1055,11 @@ Object.assign(LIFTS, {
     pose: beltSquatPose, loads: beltSquatLoads, reactions: beltSquatReactions, moving: ['hipExt', 'kneeExt'],
     params: [
       ...LIFTS.squat.params.filter((p) => ['stance', 'depth', 'kneePath', 'heelHeight', 'ankleDfCap', 'kneesOut', 'brace', 'prefGH'].includes(p.key)),
+      { key: 'torso', label: '軀幹前傾', left: '0°（直立）', right: '45°（前傾）', min: 0, max: 45, step: 1, def: 15, joint: 'lumbar', mech: 'A', unit: '°' },
       { key: 'handAssist', label: '扶手輔助（雙手合計）', left: '0 kg（只扶）', right: '25 kg', min: 0, max: 25, step: 1, def: 0, joint: 'equip', mech: 'B', unit: ' kg' },
       { key: 'load', label: '腰帶等效阻力', left: '28 kg', right: '140 kg', min: 28, max: 140, step: 2, def: MACHINES.beltsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
     ],
-    standardNote: '腰帶連在骨盆下方，站在踏板上讓腳掌穩定；下蹲時由膝前移與軀幹前傾共同維持足中段平衡，預設扶手只輕扶不出力。',
+    standardNote: '腰帶連在骨盆下方，維持相對直立的軀幹（預設最低點前傾 15°，依教學原則設定），小腿在踝活動度內前移以維持前後平衡，深位必要時可輕扶側扶手分擔前後平衡。',
   },
   pendulumsquat: {
     name: '鐘擺深蹲機', topLabel: '站起', bottomLabel: '最低點',
@@ -2490,9 +2491,9 @@ function hipThrustMachinePose(P, e) {
   return pose;
 }
 
-// 腰帶深蹲獨立姿勢：負重掛於骨盆下方，沿用深蹲足中段平衡原則重新求姿勢；
-// e=0 與 e>0 走同一條連續求解路徑：先以膝前移（小腿前傾上限 45°，受 ankleDfCap 限制）維持足中段平衡，
-// 達上限後由軀幹前傾吸收（採深蹲通用的 85° 解剖上限，不分有無踝上限，並受軀幹—大腿 165° 非穿透上限約束）。
+// 腰帶深蹲獨立姿勢：負重掛於骨盆下方，軀幹前傾角由技術參數 P.torso 與深度 e 決定（phi = rad(P.torso) * e）；
+// e=0 與 e>0 走同一條連續求解路徑：小腿前傾角在踝活動度上限內（預設 45°，受 ankleDfCap 與 heelHeight 約束）
+// 由「人＋腰帶負重」足中段平衡求出；仍達不到足中段時由 beltSquatReactions 計算實際壓力中心與所需扶手垂直力。
 // 腰帶力線查無原廠／文獻角量測，維持垂直向下（未查證）。
 function beltSquatPose(P, e) {
   const M = MACHINES.beltsquat;
@@ -2502,6 +2503,7 @@ function beltSquatPose(P, e) {
   const A = foot?.ankle || flatA;
   const heelTilt = foot?.a || 0;
   const gam = rad(lerp(70, 118, P.depth)) * e;
+  const phi = rad(P.torso) * e;
   const barW = P.load * M.leverRatio / BODY.mass;
   const legAt = (angle) => {
     let Ls = BODY.Ls, Lt = BODY.Lt, K, Hy, Hz;
@@ -2517,14 +2519,14 @@ function beltSquatPose(P, e) {
   };
   const girdle = { ret: rad(8), elev: 0 };
   const dl = shoulderLocal(girdle);
-  const handPos = (hip) => [M.railX - 0.02, clamp(hip[1] + 0.22, 0.72, 1.02), clamp(hip[2] + 0.06, -0.18, -0.08)];
+  const handPos = (hip) => [M.railX - 0.02, clamp(hip[1] + 0.22, 0.72, 1.02), clamp(hip[2], -0.22, -0.08)];
   // 足中段目標 z（與 legChain／applySquatHeel 的腳跟、腳尖幾何一致）
   const footRef = { R: { ankle: A }, toeDir: toe, footUp: [0, 1, 0] };
   footRef.R.toe = add(A, [toe[0] * 0.19, -BODY.ankleH, toe[2] * 0.19]);
   footRef.R.heel = add(A, [-toe[0] * 0.06, -BODY.ankleH, -toe[2] * 0.06]);
   applySquatHeel(footRef, foot);
   const targetZ = footMidZ(footRef);
-  const evalState = (thS, phi) => {
+  const evalState = (thS) => {
     const { K, Hy, Hz } = legAt(thS);
     const hip = [BODY.hipHalf, Hy, Hz];
     const tf = trunkFrame([0, Hy, Hz], [0, Math.cos(phi), Math.sin(phi)]);
@@ -2543,22 +2545,15 @@ function beltSquatPose(P, e) {
   const thMin = rad(4) + heelTilt * heelShankShare * e;
   const cap = ankleDfCapRad(P);
   const thMax = Math.max(thMin, cap !== null ? Math.min(rad(45) + heelTilt, cap + heelTilt) : rad(45) + heelTilt);
-  // 與深蹲相同的通用軀幹前傾解剖上限（85°，不分有無踝上限），同時限制軀幹—大腿夾角 ≤ 165° 避免穿透與髖屈角翻折。
-  const phiMax = Math.max(0, Math.min(rad(85), rad(165) - gam));
-  let thS, phi;
-  if (evalState(thMin, 0).comZ >= targetZ) {
-    thS = thMin; phi = 0;
-  } else if (evalState(thMax, 0).comZ >= targetZ) {
-    thS = bisect((a) => evalState(a, 0).comZ - targetZ, thMin, thMax, 36);
-    phi = 0;
-  } else if (evalState(thMax, phiMax).comZ >= targetZ) {
-    thS = thMax;
-    phi = bisect((p) => evalState(thMax, p).comZ - targetZ, 0, phiMax, 36);
+  let thS;
+  if (evalState(thMin).comZ >= targetZ) {
+    thS = thMin;
+  } else if (evalState(thMax).comZ >= targetZ) {
+    thS = bisect((a) => evalState(a).comZ - targetZ, thMin, thMax, 36);
   } else {
     thS = thMax;
-    phi = phiMax;
   }
-  const st = evalState(thS, phi);
+  const st = evalState(thS);
   const pose = { R: {}, warn: [], ok: true };
   Object.assign(pose, st.tf);
   pose.phi = phi;
@@ -2575,15 +2570,8 @@ function beltSquatPose(P, e) {
     const ankDf = Math.atan2(pose.R.knee[2] - pose.R.ankle[2], pose.R.knee[1] - pose.R.ankle[1]) - heelTilt;
     if (ankDf >= cap - rad(0.05)) {
       pose.ankleCapBinding = true;
-      pose.warn.push(`踝背屈已到你設定的上限 ${Math.round(deg(cap))}°，其餘由軀幹前傾吸收`);
+      pose.ankleCapDeg = Math.round(deg(cap));
     }
-  }
-  if (deg(phi) > 62) {
-    pose.warn.push(`軀幹前傾 ${Math.round(deg(phi))}°（偏大）：骨盆垂直負重下深位需大幅前傾維持平衡，可加寬站距、墊高鞋跟或降低深度`);
-  }
-  const midErrCm = (st.comZ - targetZ) * 100;
-  if (Math.abs(midErrCm) > 1) {
-    pose.warn.push(`深位達小腿與軀幹上限，無法維持足中段平衡（系統重心偏${midErrCm < 0 ? '腳跟' : '腳尖'} ${Math.abs(midErrCm).toFixed(1)} cm）`);
   }
   pose.barW = barW;
   pose.barPt = st.barPt;
@@ -2608,6 +2596,7 @@ function beltSquatLoads(pose, P, W, out) {
 
 // 腰帶深蹲接觸反力：手力固定為設定值（雙手合計上限為總重 50%），當已知外力併入 wrench，
 // 只用雙腳透過 solveContacts 求壓力中心；超出腳掌直接顯示警告，不改動手力湊平衡。
+// 若實際壓力中心仍偏離足中段，計算達到足中段平衡所需的扶手垂直力（雙手合計）並以單句提示呈現。
 function beltSquatReactions(pose, P, W, out) {
   const R = pose.R, fy = pose.floorY || 0;
   let SFy = 0, Sz = 0;
@@ -2634,11 +2623,45 @@ function beltSquatReactions(pose, P, W, out) {
   pose.contacts = { ok: res.ok, residual: res.residual, warnings: res.warnings };
   const cop = [R.ankle[0], fy, copZ];
   pose.cop = cop;
-  if (cop[2] < R.heel[2] - 1e-9) {
-    pose.warn.push(`重心落在腳跟後方（超出腳跟 ${((R.heel[2] - cop[2]) * 100).toFixed(1)} cm），會往後倒`);
-  } else if (cop[2] > R.toe[2] + 1e-9) {
-    pose.warn.push(`重心落在腳尖前方（超出腳尖 ${((cop[2] - R.toe[2]) * 100).toFixed(1)} cm），會往前倒`);
+  const targetZ = footMidZ(pose);
+  const midErrCm = (copZ - targetZ) * 100;
+  const handArm = H[2] - targetZ;
+  let reqHandKg = 0;
+  if (zCom < targetZ - 1e-9) {
+    if (handArm < -1e-6) {
+      const reqHandN = totalDown * (zCom - targetZ) / handArm;
+      reqHandKg = reqHandN < totalDown ? reqHandN / G : null;
+    } else {
+      reqHandKg = null;
+    }
   }
+  pose.requiredHandKg = reqHandKg;
+  const balParts = [];
+  if (pose.ankleCapBinding) balParts.push(`踝背屈已達設定上限 ${pose.ankleCapDeg}°`);
+  const behindHeel = cop[2] < R.heel[2] - 1e-9;
+  const aheadToe = cop[2] > R.toe[2] + 1e-9;
+  if (behindHeel) {
+    balParts.push(`重心落在腳跟後方（超出腳跟 ${((R.heel[2] - cop[2]) * 100).toFixed(1)} cm），會往後倒`);
+  } else if (aheadToe) {
+    balParts.push(`重心落在腳尖前方（超出腳尖 ${((cop[2] - R.toe[2]) * 100).toFixed(1)} cm），會往前倒`);
+  } else if (Math.abs(midErrCm) > 1) {
+    balParts.push(`足底壓力中心偏${midErrCm < 0 ? '腳跟' : '腳尖'} ${Math.abs(midErrCm).toFixed(1)} cm`);
+  }
+  if (behindHeel || aheadToe || Math.abs(midErrCm) > 1) {
+    if (reqHandKg !== null && reqHandKg > 0) {
+      if (midErrCm < -1) {
+        const capNote = reqHandKg * G > maxHand + 1e-9 ? '（超過總重 50% 扶手上限）' : '';
+        balParts.push(`此深度需扶手約 ${reqHandKg.toFixed(1)} kg 才能保持腳掌中段平衡${capNote}`);
+      } else if (midErrCm > 1 && totalHand > 0) {
+        balParts.push(`扶手只需約 ${reqHandKg.toFixed(1)} kg 即可保持腳掌中段平衡`);
+      }
+    } else if (reqHandKg === 0 && midErrCm > 1 && totalHand > 0) {
+      balParts.push('此深度不需扶手即可保持腳掌中段平衡');
+    } else if (reqHandKg === null && midErrCm < -1) {
+      balParts.push('單靠目前握點的垂直扶手力無法回到腳掌中段');
+    }
+  }
+  if (balParts.length) pose.warn.push(balParts.join('；'));
   const grf = [coronalFootForce(R.hip, cop, footFy), footFy, 0];
   if (P.kneesOut > 0) grf[0] -= P.kneesOut * 0.1 * W;
   out.push({ p: cop, F: grf, region: 'foot' });
