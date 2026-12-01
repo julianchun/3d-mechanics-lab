@@ -21,7 +21,7 @@
     "massKg": { "mean": 73.3, "sd": 4.3 }
   },
   "protocol": "以相同相對強度（10RM）比較後腳抬高分腿蹲（RFESS）與傳統雙腳背蹲（DLBS）的前腿三維髖關節淨力矩。",
-  "model": "以 db-bulgarian-split-squat 對照 squat-high 作跨動作代理；但研究採 10RM 槓鈴且摘要未列兩動作實際負重公斤數、凳高與站距，而本模型保加利亞分腿蹲為示範啞鈴且髖伸力矩高度依賴 frontShare 與水平力 H 封閉假設，故兩筆百分比差列定義不合，僅保留文獻值與方向趨勢檢查。",
+  "model": "以 db-bulgarian-split-squat 對照 squat-high 作跨動作代理；但研究採 10RM 槓鈴且摘要未列兩動作實際負重公斤數、凳高與站距，而本模型保加利亞分腿蹲為示範啞鈴（雙手共 28 kg）且髖伸力矩高度依賴 frontShare 與水平力 H 封閉假設。在目前預設示範負重下，模型底點保加利亞前腿髖伸力矩為 146.2 N·m、低於高槓背蹲 175.9 N·m（約 −16.9%，與研究同相對強度 10RM 下高出 44% 之方向相反），兩筆百分比差列定義不合，不進通過率。",
   "toleranceBasis": "兩筆均因 10RM 絕對負重未知、負重形式不同（槓鈴 vs 啞鈴）與封閉假設差異列 definition-mismatch；25% 僅預記未來具同負重槓鈴 RFESS 實測時的工程界線，不用於本次通過率。",
   "conditions": [
     {
@@ -42,7 +42,7 @@
           "location": "PubMed 36542838 Abstract（44% greater at bottom）",
           "tolerance": { "absolute": 25, "unit": "%" },
           "comparisonRole": "definition-mismatch",
-          "limitations": "研究 10RM 實際負重未知且為槓鈴 RFESS，本清單項為示範啞鈴且受 frontShare 與 H 封閉假設影響數倍。"
+          "limitations": "研究 10RM 實際負重未知且為槓鈴 RFESS，本清單項為示範啞鈴（28 kg）且受 frontShare 與 H 封閉假設影響數倍；預設下模型底點保加利亞前腿髖伸力矩 146.2 N·m 低於高槓背蹲 175.9 N·m，與研究方向相反。"
         },
         {
           "id": "hip-ext-peak-pct-over-squat",
