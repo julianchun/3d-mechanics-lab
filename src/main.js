@@ -1042,8 +1042,8 @@ function updateData(force) {
       const hDirText = absH < 0.5
         ? '近似純垂直受力'
         : ct.H > 0
-          ? '前腳受力向後、後腳受力向前（雙腳向外撐開）'
-          : '前腳受力向前、後腳受力向後（雙腳向內夾緊）';
+          ? '前腳受力向後、後腳受力向前；雙腳外撐'
+          : '前腳受力向前、後腳受力向後；雙腳內夾';
       box.append(el('div', { class: 'sec' }, '前後腳接觸反力（目前這一幀）'),
         el('div', { class: 'contact-summary' },
           el('div', {}, `前腳負重 ${pctF}%（垂直反力 ${fyF.toFixed(0)} N）｜後腳負重 ${pctR}%（${fyR.toFixed(0)} N）`),
