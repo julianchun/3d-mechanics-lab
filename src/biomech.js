@@ -4531,14 +4531,13 @@ function buildSplitStancePose(lift, P, e, H = 0) {
     ankRY = 0.02 + 0.19 * sn + hOff * cs;
     ankRZ = zCopR - 0.19 * cs + hOff * sn;
   } else {
-    // 後腳腳背貼於 42 cm 平凳上（腳掌相對水平約 15°、腳尖朝後），確保腳尖與腳跟全程高於凳面不穿透
-    const gamma = rad(165);
+    // 後腳腳背貼於 42 cm 平凳上（腳掌近水平、腳尖朝後），腳背底緣貼齊凳面且不穿透
+    const gamma = rad(172);
     const sn = Math.sin(gamma), cs = Math.cos(gamma);
     baseRearToeDir = [0, -sn, cs];
     baseRearFootUp = [0, cs, sn];
-    const dToeY = -0.19 * sn - hOff * cs;
-    ankRY = benchY + Math.max(0.06, -dToeY + 0.025);
-    ankRZ = zCopR + 0.06;
+    ankRY = benchY + 0.042;
+    ankRZ = zCopR + 0.04;
   }
 
   // 三維偏航平衡（ΣM_y = 0）要求兩腳間成對水平力沿兩接觸點連線，故 Fx/H = Δx/Δz
@@ -4621,8 +4620,8 @@ function buildSplitStancePose(lift, P, e, H = 0) {
       pose.dumbbells = dumbbells;
     }
     if (isBulgarian) {
-      // 平凳頂面 y = benchY（42 cm），前緣在接觸點前 10 cm、後緣在接觸點後 38 cm，完整托住腳背且不與後小腿相交
-      const padH = 0.06, padZ = zCopR - 0.14, legH = benchY - padH;
+      // 平凳頂面 y = benchY（42 cm），前緣在接觸點前 6 cm、後緣在接觸點後 42 cm，腳背平貼凳面且不與後小腿相交
+      const padH = 0.06, padZ = zCopR - 0.18, legH = benchY - padH;
       pose.boxes = [
         box([0, benchY - padH / 2, padZ], [0.34, padH, 0.48], 0, 'pad'),
         box([0, legH / 2, padZ + 0.17], [0.12, legH, 0.06], 0, 'frame'),
