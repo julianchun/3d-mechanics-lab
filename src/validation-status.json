@@ -1,15 +1,15 @@
 {
-  "modelVersion": "0.16.0",
+  "modelVersion": "0.17.0",
   "summary": {
-    "total": 167,
+    "total": 170,
     "count": 83,
     "pass": 43,
     "fail": 40,
-    "definitionMismatch": 52,
+    "definitionMismatch": 55,
     "exploratory": 27,
     "consistencyCheck": 5,
     "assumptionSensitivePass": 3,
-    "sources": 13
+    "sources": 15
   },
   "byId": {
     "squat-high": {
@@ -390,6 +390,117 @@
       }
     },
     "pendulum-squat": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": []
+      }
+    },
+    "split-squat": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "muscles": {
+        "status": "partial",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 1,
+        "qualitativePass": 1,
+        "qualitativeFail": 0,
+        "links": [
+          "docs/research/results/squat.md",
+          "docs/research/references.md"
+        ],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
+      }
+    },
+    "db-bulgarian-split-squat": {
+      "kinematics": {
+        "status": "unvalidated",
+        "total": 0,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 0,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": []
+      },
+      "moments": {
+        "status": "definition-mismatch",
+        "total": 3,
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "definitionMismatch": 3,
+        "exploratory": 0,
+        "consistencyCheck": 0,
+        "links": [
+          "docs/research/results/squat.md",
+          "https://pubmed.ncbi.nlm.nih.gov/36542838/",
+          "https://pubmed.ncbi.nlm.nih.gov/32796420/"
+        ]
+      },
+      "muscles": {
+        "status": "unvalidated",
+        "count": 0,
+        "pass": 0,
+        "fail": 0,
+        "qualitativeCount": 0,
+        "qualitativePass": 0,
+        "qualitativeFail": 0,
+        "links": [],
+        "note": "僅有定性趨勢檢查；肌肉分工為模型估計，無數值驗證"
+      }
+    },
+    "db-static-lunge": {
       "kinematics": {
         "status": "unvalidated",
         "total": 0,

@@ -49,8 +49,9 @@ button { font: inherit; color: inherit; }
 .badge.phys { color: var(--cyan); } .badge.est { color: #b45309; }
 #views { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
 #views .chip { padding: 3px 8px; font-size: 12px; background: rgba(255,255,255,.9); }
-#legend { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; pointer-events: none; }
-#legend .bar { width: 110px; height: 8px; border-radius: 4px; }
+#legend { position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; max-width: calc(100% - 16px); pointer-events: none; }
+#legend .bar { width: 96px; height: 8px; border-radius: 4px; }
+#legend .lbasis { font-size: 10px; }
 #toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(127, 29, 29, .95); color: #fff;
   padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: 85%; text-align: center; }
 #warns { position: absolute; right: 8px; bottom: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; }
@@ -81,7 +82,9 @@ nav#tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 .side-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .side-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
 .side-card.active { border-color: #d97706; }
+.side-card.rear { border-color: #0891b2; background: #f8fafc; }
 .side-card.idle { color: var(--muted); background: #e5e7eb; }
+.contact-summary { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fffbeb; font-size: 12px; margin-bottom: 8px; }
 .tag.long { color: #16a34a; } .tag.short { color: #2563eb; }
 .toggle { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
