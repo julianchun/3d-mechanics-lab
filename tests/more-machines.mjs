@@ -1,4 +1,5 @@
 // 新器械的可及範圍、握把軌跡、站姿平衡、扶手反力、頂點連續性及鐘擺力矩檢查。
+// 註：腰帶深蹲機目前為「規劃中、模型待重做」（planned: true），此處保留核心求解器不變量測試作為重做基底，不測試上線提示文字或點數快照。
 import assert from 'node:assert/strict';
 import { analyze, createBody, defaultParams, footMidZ, MACHINES, segmentPoints, withBody } from '../src/biomech.js';
 
@@ -12,9 +13,6 @@ const b15 = createBody({ heightM: 1.5, massKg: 50, sex: 'female' });
 const b175 = createBody();
 const b20 = createBody({ heightM: 2, massKg: 110, sex: 'male' });
 const bodies = [b15, b175, b20];
-// 對應 tests/plausibility.mjs 的腰帶深蹲 model:footBalance 已知問題點數（N=40，共 41 點，預設 torso=15°、handAssist=0）。
-const EXPECTED_BELT_OFF_MID = new Map([[1.5, 25], [1.75, 25], [2, 24]]);
-const EXPECTED_BELT_OUTSIDE = new Map([[1.5, 8], [1.75, 10], [2, 12]]);
 
 for (const body of bodies) withBody(body, () => {
   const row = defaultParams('chestsupportedrowmachine');
@@ -38,10 +36,8 @@ for (const body of bodies) withBody(body, () => {
     assert.ok(Math.abs(pose.cop[2] - footMidZ(pose)) < 0.0015, `${body.heightM} m T 槓 e=${e} 足中段平衡`);
   }
 
-  // 腰帶深蹲：軀幹前傾由技術參數 torso 與深度 e 決定（phi = torso·e，無 165° 逐動作上限）；
-  // 小腿在踝活動度內求足中段平衡，達不到時由實際 pose.cop 顯示單句提示與所需扶手垂直力，且點數與已知問題一致。
+  // 腰帶深蹲（規劃中、模型待重做）：僅驗證保留基底的核心運動學與靜力平衡不變量，不斷言上線提示文字或點數。
   const belt = defaultParams('beltsquat');
-  let offMidCount = 0, outsideCount = 0;
   for (let i = 0; i <= 40; i++) {
     const e = i / 40;
     const res = analyze('beltsquat', belt, e);
@@ -53,12 +49,7 @@ for (const body of bodies) withBody(body, () => {
       `${body.heightM} m 腰帶蹲 e=${e} 軀幹前傾應等於 torso·e`);
     const mid = footMidZ(pose);
     const midErr = Math.abs(pose.cop[2] - mid);
-    const behindHeel = pose.cop[2] < pose.R.heel[2] - 1e-9;
-    const aheadToe = pose.cop[2] > pose.R.toe[2] + 1e-9;
     if (midErr > 0.01) {
-      offMidCount++;
-      assert.ok(pose.warn.some((w) => w.includes('需扶手約') || w.includes('無法回到腳掌中段')),
-        `${body.heightM} m 腰帶蹲 e=${e} 偏離足中段 ${(midErr * 100).toFixed(2)} cm 應提示所需扶手力`);
       assert.ok(pose.requiredHandKg !== null && pose.requiredHandKg > 0,
         `${body.heightM} m 腰帶蹲 e=${e} 應算出有限的所需扶手垂直力`);
       // 驗證所需扶手垂直力的靜力矩精確性：若施加該垂直力（不計 50% 截斷），足壓中心精確回到足中段。
@@ -69,19 +60,7 @@ for (const body of bodies) withBody(body, () => {
       assert.ok(Math.abs(copWithReq - mid) <= 1e-6,
         `${body.heightM} m 腰帶蹲 e=${e} 所需扶手力代入後足壓中心應回到足中段`);
     }
-    if (behindHeel || aheadToe) {
-      outsideCount++;
-      assert.ok(pose.warn.some((w) => w.includes(behindHeel ? '重心落在腳跟後方' : '重心落在腳尖前方')),
-        `${body.heightM} m 腰帶蹲 e=${e} 超出腳掌應立即警告`);
-    }
-    // 同一姿勢的前後平衡提示合併為一句（不含膝路徑與截斷提示）。
-    const balWarns = pose.warn.filter((w) => !w.includes('水平面方向差') && !w.includes('超過總重 50% 上限'));
-    assert.ok(balWarns.length <= 1, `${body.heightM} m 腰帶蹲 e=${e} 前後平衡提示應合併為一句，實得 ${balWarns.length} 句`);
   }
-  assert.equal(offMidCount, EXPECTED_BELT_OFF_MID.get(body.heightM),
-    `${body.heightM} m 腰帶蹲偏離足中段 >1 cm 點數須與已知問題一致`);
-  assert.equal(outsideCount, EXPECTED_BELT_OUTSIDE.get(body.heightM),
-    `${body.heightM} m 腰帶蹲超出腳掌點數須與已知問題一致`);
 
   // 軀幹前傾參數：phi 只由 torso 與 e 決定（含深度全蹲 1.0 + 45°，驗證已移除 165° 軀幹—大腿限制）。
   for (const torso of [0, 15, 30, 45]) {
@@ -154,7 +133,7 @@ for (const body of bodies) withBody(body, () => {
     }
   }
 
-  // 扶手輔助：掃描 e × 踝上限 × 負重 × 扶手設定；手力必須嚴格等於設定值（含 50% 上限），超出腳掌立即警告，且提示偏移數值與實際 pose.cop 一致。
+  // 扶手輔助（規劃中模型基底）：掃描 e × 踝上限 × 負重 × 扶手設定；手力必須嚴格等於設定值（含 50% 上限）並滿足全身平衡。
   for (const ankleDfCap of ['off', '25', '30']) {
     for (const load of [28, 60, 140]) {
       for (const handAssist of [0, 5, 15, 25]) {
@@ -173,35 +152,18 @@ for (const body of bodies) withBody(body, () => {
             `${body.heightM} m 腰帶蹲手力 ${actualHand} ≠ 設定 ${expectedHand}`);
           assert.ok(Math.abs(actualHand + actualFoot - totalDown) <= 1e-6,
             `${body.heightM} m 腰帶蹲手腳總垂直力未等於總重`);
-          if (pose.cop[2] < pose.R.heel[2] - 1e-9) {
-            assert.ok(pose.warn.some((w) => w.includes('重心落在腳跟後方')),
-              `${body.heightM} m 腰帶蹲壓力中心超出腳跟未立即警告`);
-          }
-          if (pose.cop[2] > pose.R.toe[2] + 1e-9) {
-            assert.ok(pose.warn.some((w) => w.includes('重心落在腳尖前方')),
-              `${body.heightM} m 腰帶蹲壓力中心超出腳尖未立即警告`);
-          }
         }
       }
     }
   }
-  // 審查 3：扶手輔助 > 0 時，提示中的偏移公分必須對應實際 pose.cop 而非不含手力的系統重心。
   const rAssist0 = analyze('beltsquat', { ...belt, handAssist: 0 }, 0.8).pose;
   const rAssist25 = analyze('beltsquat', { ...belt, handAssist: 25 }, 0.8).pose;
-  const expectedCm25 = Math.abs(rAssist25.cop[2] - footMidZ(rAssist25)) * 100;
-  const expectedHeel25 = (rAssist25.R.heel[2] - rAssist25.cop[2]) * 100;
-  const expectedText25 = expectedHeel25 > 1e-7
-    ? `超出腳跟 ${expectedHeel25.toFixed(1)} cm`
-    : `偏腳跟 ${expectedCm25.toFixed(1)} cm`;
   assert.ok(rAssist25.cop[2] > rAssist0.cop[2], `${body.heightM} m 扶手 25 kg 應使實際壓力中心前移`);
-  assert.ok(rAssist25.warn.some((w) => w.includes(expectedText25)),
-    `${body.heightM} m 扶手 25 kg 提示應對應實際 pose.cop（預期含「${expectedText25}」，實得 ${JSON.stringify(rAssist25.warn)}）`);
 
-  // 扶手輔助超過總重 50% 上限時應截斷並顯示提示。
+  // 扶手輔助超過總重 50% 上限時應截斷。
   const overCap = analyze('beltsquat', { ...belt, load: 28, handAssist: 100 }, 0.5).pose;
   const maxHand = 0.5 * totalDownOf(overCap, body, 28);
   assert.ok(Math.abs(2 * overCap.support.hand[1] - maxHand) <= 1e-6, `${body.heightM} m 扶手 50% 上限截斷數值`);
-  assert.ok(overCap.warn.some((w) => w.includes('超過總重 50% 上限')), `${body.heightM} m 扶手 50% 上限應顯示提示`);
 
   // 鐘擺深蹲：任何身材與站距頂端皆歸一化至滑桿設定值；人體所受擺臂合力對轉軸力矩除以骨盆切線力臂等於曲線設定值。
   const pend = defaultParams('pendulumsquat');
@@ -250,7 +212,7 @@ for (const body of bodies) withBody(body, () => {
     `${body.heightM} m 鐘擺 push=1.05 超出腳尖（<2 cm）應立即警告`);
 });
 
-// 審查 1 與審查 6 的所有重現組合：手力等於設定值，超出腳跟立即警告（無 2 cm 延遲），且單姿勢平衡提示合併成一句。
+// 腰帶深蹲（規劃中模型基底）多組參數靜力平衡回歸檢查。
 const reviewCases = [
   [b175, { ankleDfCap: '25', handAssist: 5 }, 0.9],
   [b175, { ankleDfCap: '25', handAssist: 5 }, 0.7],
@@ -265,24 +227,9 @@ for (const [body, override, e] of reviewCases) withBody(body, () => {
   const r = analyze('beltsquat', P, e);
   const expectedHand = Math.min(P.handAssist * G, 0.5 * totalDownOf(r.pose, body, P.load));
   assert.ok(Math.abs(2 * r.pose.support.hand[1] - expectedHand) <= 1e-6,
-    `審查重現組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 手力應等於設定值`);
-  assert.ok(r.pose.contacts.ok, `審查重現組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 應平衡`);
-  assert.ok(r.mus.vasti.a > 0.1, `審查重現組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 股廣肌應有合理負荷`);
-  const balWarns = r.pose.warn.filter((w) => !w.includes('水平面方向差') && !w.includes('超過總重 50% 上限'));
-  assert.ok(balWarns.length <= 1, `審查重現組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 平衡提示應合併為一句`);
-});
-withBody(b175, () => {
-  // 驗證無 2 cm 延遲：預設 1.75 m e=1 超出腳跟僅約 0.4 cm（<2 cm），立即觸發警告。
-  const r = analyze('beltsquat', defaultParams('beltsquat'), 1);
-  assert.ok(r.pose.cop[2] < r.pose.R.heel[2] && r.pose.cop[2] > r.pose.R.heel[2] - 0.02,
-    '審查 6 重現：預設 1.75 m e=1 應超出腳跟但小於 2 cm');
-  assert.ok(r.pose.warn.some((w) => w.includes('重心落在腳跟後方')),
-    '審查 6 重現：一超出腳跟即應顯示警告');
-  // 加上 ankleDfCap=30° 時，踝上限與腳跟警告及所需扶手力合併成同一句。
-  const rCap = analyze('beltsquat', { ...defaultParams('beltsquat'), ankleDfCap: '30' }, 1);
-  assert.equal(rCap.pose.warn.length, 1, '踝上限與前後平衡提示應合併成一句');
-  assert.ok(rCap.pose.warn[0].includes('踝背屈已達設定上限 30°') && rCap.pose.warn[0].includes('重心落在腳跟後方') && rCap.pose.warn[0].includes('需扶手約'),
-    '合併提示應包含踝上限、腳跟越界與所需扶手力');
+    `腰帶深蹲基底組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 手力應等於設定值`);
+  assert.ok(r.pose.contacts.ok, `腰帶深蹲基底組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 應平衡`);
+  assert.ok(r.mus.vasti.a > 0.1, `腰帶深蹲基底組合 ${body.heightM} m ${JSON.stringify(override)} e=${e} 股廣肌應有合理負荷`);
 });
 
-console.log('新增器械握把軌跡、腰帶深蹲平衡／連續性／扶手反力、鐘擺深蹲轉軸力矩與頂端歸一化／越界警告、T 槓圓弧 PASS');
+console.log('新增器械握把軌跡、腰帶深蹲基底不變量（規劃中）、鐘擺深蹲轉軸力矩與頂端歸一化／越界警告、T 槓圓弧 PASS');
