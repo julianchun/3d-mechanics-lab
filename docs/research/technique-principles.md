@@ -158,8 +158,8 @@
 | 45° 腿推機（`leg-press`） | `footHigh=0.52`、`depth=0.25`、`seat=50`；髖屈峰值 135.3°、踝背屈 38.0°、股廣肌第一 | M1、G5 | 有方向依據：[R30] 比較高低腳位肌電、[R49] 比較站距與腳尖角而未見肌電差異；0.52 中間腳位與深度仍是教練原則。[R42] 僅作踝常模參考 | 部分：關節角及目標肌；器材尺寸為估計 |
 | 坐姿水平腿推機（`horizontal-leg-press`） | `footHigh=0.52`、`depth=0.25`、雙腳合計等效阻力 90 kg；背靠座椅 | M1、G5 | 中間腳位與可控深度為教練原則；[原廠坐姿腿推](https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press)未驗證純水平力線 | 部分：髖膝踝角與踏板力；實機傳動未查證 |
 | 哈克深蹲機（`hack-squat`） | `feetFwd=0.1`、`stance=0.4`、`depth=0.55`；符合可量化幾何條件 | M3、G5 | 教練原則／未有出處 | 部分：關節角、軌道反力；無實機校準 |
-| 腰帶深蹲機（`belt-squat`） | `depth=0.55`、`stance=0.3`、腰帶等效阻力 60 kg；負重作用於骨盆下方 | G1、S1、M3 | 足中段站穩及可控深度為教練原則，但目前 41 點中 8 點壓力中心在腳跟後方；[原廠掛點規格](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)僅支持器械構造，非此負重力線 | 部分：髖膝踝需求；腰帶方向、掛點槓桿比與足底平衡未查證 |
-| 鐘擺深蹲機（`pendulum-squat`） | `depth=0.55`、`stance=0.4`、等效阻力 70 kg；背肩貼墊、腳掌貼板 | G5、M3 | 教練原則；[原廠機型資料](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat)不能驗證模型單圓弧與阻力；原廠上重下輕曲線未建模 | 部分：膝伸需求與墊面反力；真機連桿曲線未查證 |
+| 腰帶深蹲機（`belt-squat`、**規劃中**） | 規劃中（`planned: true`，暫不開放；程式保留草稿參數 `torso=15°`、`depth=0.55`、`stance=0.3`、`handAssist=0 kg`、60 kg 作為重做基底） | G1、S1、M3 | [Layer 2018](https://pubmed.ncbi.nlm.nih.gov/30273281/) 與 [Joseph 2020](https://pubmed.ncbi.nlm.nih.gov/32269663/) 僅顯示腰帶深蹲較背蹲降低下背力矩與腰背伸肌活化；[原廠掛點規格](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat)未提供實機槓桿轉軸、腰帶力線方向與站台／扶手位置 | 規劃中（模型待重做）：現行骨盆垂直負重＋純垂直扶手力模型無法重現實際動作，不列入稽核，待實機幾何資料後重做 |
+| 鐘擺深蹲機（`pendulum-squat`） | `depth=0.55`、`stance=0.4`、等效阻力（頂端）70 kg；後側單圓弧、可動背肩墊、聯立轉軸力矩約束之單向墊面與斜足板接觸求解、依該次頂端歸一化之上重下輕曲線 | G5、M3 | 教練原則；[原廠機型資料](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat)與專利 [WO2026072887A3](https://patents.google.com/patent/WO2026072887A3/en) 僅定性支持可動背墊與上重下輕曲線，轉軸座標與曲線逐點值未查證 | 部分：髖膝伸需求、單向背墊反力與轉軸力矩一致的上重下輕趨勢；真機連桿座標未查證 |
 | 硬舉（傳統）（`deadlift`） | `style=conv`、`start=0`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
 | 赤字硬舉（`deficit-dl`） | `style=conv`、`start=-5`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
 | 墊高硬舉（`block-pull`） | `style=conv`、`start=10`、`barDist=0`；過膝前軀幹角維持起槓角；肌群分配需複查 | G1、H1、H2 | 教練原則（槓貼身、離地先伸膝）；時序未有出處 | 部分：槓路與關節時序；無速度 |
@@ -241,6 +241,12 @@
 | 單腿 45° 腿推機（`single-leg-press`） | `footHigh=0.52`、`depth=0.25`、`seat=50`；75 kg 示範身材採 50 kg 空滑台＋42.5 kg 掛片 | M1、M3、G5 | 軌道與空滑台見[原廠資料](https://www.titaniumstrength.co.uk/productpdf/download/file/id/1402/name/45-Degree_Leg_Press.pdf/)；掛片及對側腳在椅旁地面為教練原則／未有同機型出處 | 工作腿髖膝踝需求；不解骨盆軸旋與對側支撐 |
 
 對側腿的畫面擺位屬**教練原則／未有出處**：單腿腿推把閒置腳踩在座椅旁、機架外的地面；若實機座高或機架使腳無法穩定踩地，應改用該機台提供的穩固支撐處，並先核對滑台行程與立柱淨空。單腿俯臥腿彎舉讓閒置大腿貼在臥墊上、與工作腿並排伸直；坐姿腿伸及腿彎舉讓閒置大腿由座墊承托，小腿留在滾輪與槓桿外側。這些只描述示範骨架與接觸位置，沒有計入對側反力或骨盆旋轉。
+
+### 腰帶深蹲「軀幹前傾」與「扶手輔助」參數（0.17.1）
+
+腰帶深蹲機以明確技術參數控制軀幹與扶手：
+- **`torso`（軀幹前傾，0–45°，預設 15°，屬姿勢參數 `mech: 'A'`）**：採 `phi = rad(P.torso) * e` 隨下蹲深度線性前傾至最低點設定角，不再由足中段平衡反推（避免為湊足中段平衡而出現近水平軀幹）。預設 15° 反映腰帶深蹲「無上背槓鈴壓迫、維持相對直立並保留自然微前傾」的**教練原則／未有出處**（[Layer 2018](https://pubmed.ncbi.nlm.nih.gov/30273281/) 與 [Joseph 2020](https://pubmed.ncbi.nlm.nih.gov/32269663/) 僅支持腰帶深蹲降低下背力矩與腰背伸肌活化，未提供軀幹前傾標準值）；不依平衡結果或肌群排名挑選預設。
+- **`handAssist`（扶手輔助（雙手合計），0–25 kg，預設 0 kg = 只扶不出力，屬等長施力分攤 `mech: 'B'`）**：預設 0 kg 反映 M3／S1 的教學基準，避免以手部借力遮蔽真實腿部需求。大於 0 時手力固定為設定值（上限總重 50%，超過截斷並提示），當已知外力併入全身靜力平衡，只由雙腳透過 `solveContacts` 求實際壓力中心 `pose.cop`，絕不改動手力湊平衡。小腿角在踝活動度上限（45°，受 `ankleDfCap` 與 `heelHeight` 約束）內由足中段平衡求出；仍達不到足中段時，畫面依實際 `pose.cop` 提示偏移並顯示「達到足中段所需的扶手垂直力」。水平推拉扶手力與實機扶手座標尚未建模或查證。
 
 ## 分腿站姿預設（0.17.0）
 

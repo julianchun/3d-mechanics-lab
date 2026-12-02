@@ -34,22 +34,29 @@ function minimumNorm(columns, target) {
 export function solveContacts(contacts, wrench, closure = {}) {
   if (!contacts.length) throw new Error('至少需要一個接觸點');
   const externalF = wrench.F || [0, 0, 0], externalM = wrench.M || [0, 0, 0];
-  const allowed = contacts.map((c) => c.components || ['y']);
+  const allowed = contacts.map((c) => c.dirs ? null : (c.components || ['y']));
   const fixed = contacts.map(() => [0, 0, 0]);
   for (const { a, b, axis, value } of closure.pairs || []) {
     if (a === b || !contacts[a] || !contacts[b] || !['x', 'z'].includes(axis) || !Number.isFinite(value))
       throw new Error('成對水平力的接觸點、方向或大小無效');
-    if (!allowed[a].includes(axis) || !allowed[b].includes(axis)) throw new Error('接觸點不可傳遞指定的成對水平力');
+    if (!allowed[a]?.includes(axis) || !allowed[b]?.includes(axis)) throw new Error('接觸點不可傳遞指定的成對水平力');
     fixed[a][AXIS[axis]] += value;
     fixed[b][AXIS[axis]] -= value;
   }
   const horizontal = closure.horizontal || 'verticalShare';
   const columns = [], owners = [];
   for (let i = 0; i < contacts.length; i++) {
+    if (contacts[i].dirs) {
+      contacts[i].dirs.forEach((dir, idx) => {
+        columns.push([...dir, ...cross(contacts[i].p, dir)]);
+        owners.push({ i, dir, isNormal: idx === 0 });
+      });
+      continue;
+    }
     for (const axis of allowed[i]) {
       if (!(axis in AXIS)) throw new Error(`未知力分量：${axis}`);
       if (horizontal === 'verticalShare' && axis !== 'y' && externalF[1] !== 0 &&
-          contacts.every((_, j) => allowed[j].includes(axis))) continue;
+          contacts.every((_, j) => allowed[j]?.includes(axis))) continue;
       const f = [0, 0, 0]; f[AXIS[axis]] = 1;
       columns.push([...f, ...cross(contacts[i].p, f)]);
       owners.push({ i, axis });
@@ -62,7 +69,7 @@ export function solveContacts(contacts, wrench, closure = {}) {
       const item = owners.find((o) => o.i === i && o.axis === 'y');
       if (!item) continue;
       const col = columns[owners.indexOf(item)];
-      for (const axis of ['x', 'z']) if (contacts.every((_, j) => allowed[j].includes(axis))) {
+      for (const axis of ['x', 'z']) if (contacts.every((_, j) => allowed[j]?.includes(axis))) {
         const ratio = externalF[AXIS[axis]] / externalF[1];
         const f = [0, 0, 0]; f[AXIS[axis]] = ratio;
         const moment = cross(contacts[i].p, f);
@@ -81,19 +88,32 @@ export function solveContacts(contacts, wrench, closure = {}) {
     const solved = minimumNorm(ids.map((j) => columns[j]), target);
     ids.forEach((j, k) => { values[j] = solved[k]; });
     let worst = -1, mostNegative = -1e-10;
-    for (const j of ids) if (owners[j].axis === 'y' && !contacts[owners[j].i].bilateral && values[j] < mostNegative) {
-      worst = j; mostNegative = values[j];
+    for (const j of ids) {
+      const o = owners[j];
+      const isNormal = o.dir ? o.isNormal : o.axis === 'y';
+      if (isNormal && !contacts[o.i].bilateral && values[j] < mostNegative) {
+        worst = j; mostNegative = values[j];
+      }
     }
     if (worst < 0) break;
-    warnings.push(`接觸點 ${owners[worst].i} 離地`);
-    active.delete(worst); values[worst] = 0;
+    const dropContact = owners[worst].i;
+    warnings.push(`接觸點 ${dropContact} 離地`);
+    if (owners[worst].dir) {
+      for (const j of ids) if (owners[j].i === dropContact) { active.delete(j); values[j] = 0; }
+    } else {
+      active.delete(worst); values[worst] = 0;
+    }
   }
   const forces = contacts.map((c, i) => ({ ...c, F: [...fixed[i]] }));
-  owners.forEach(({ i, axis }, j) => {
+  owners.forEach(({ i, axis, dir }, j) => {
     const v = values[j];
+    if (dir) {
+      for (let k = 0; k < 3; k++) forces[i].F[k] += v * dir[k];
+      return;
+    }
     forces[i].F[AXIS[axis]] += v;
     if (horizontal === 'verticalShare' && axis === 'y' && externalF[1] !== 0)
-      for (const h of ['x', 'z']) if (contacts.every((_, k) => allowed[k].includes(h)))
+      for (const h of ['x', 'z']) if (contacts.every((_, k) => allowed[k]?.includes(h)))
         forces[i].F[AXIS[h]] += v * externalF[AXIS[h]] / externalF[1];
   });
   const totalF = forces.reduce((s, c) => s.map((v, j) => v + c.F[j]), [...externalF]);

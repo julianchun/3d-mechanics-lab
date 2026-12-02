@@ -1,6 +1,6 @@
 // 清單預設姿勢的生理合理性驗收；每條肌肉只比較主動活化 a，避免被動張力與顯示截斷掩蓋超載。
 import { CATALOG } from '../src/catalog.js';
-import { analyze, defaultParams, BODY, MUSCLE_GROUP_IDS } from '../src/biomech.js';
+import { analyze, defaultParams, footMidZ, BODY, MUSCLE_GROUP_IDS } from '../src/biomech.js';
 
 // 排名用畫面顯示的 s（主動活化加被動份額）；超載門檻只用未截斷的 a。
 // 文獻趨勢見 docs/research/references.md；同一肌肉的不同動作峰值不等於跨肌肉 EMG 百分比。
@@ -60,15 +60,6 @@ const RANKS = {
 
 // 規則照常執行；每項已知失敗都要保留目前結果、原因和預計修正方向。
 const KNOWN_ISSUES = [
-  ...[
-    ['belt-squat', 'activation:ta', '脛前肌預設峰值約 1.15', '骨盆負重與現有深蹲姿勢的足底反力使踝背屈需求偏高；腰帶力線及踏板接觸未經實測'],
-    ['belt-squat', 'rank:first', '脛前肌高於股廣肌', '同一踝部力矩使脛前肌先到模型能力上限；不代表腰帶深蹲實測主訓練脛前肌'],
-    ['belt-squat', 'model:footBalance', '部分行程足底壓力中心落在腳跟後方', '沿用肩扛深蹲求得的姿勢後才將負重移到骨盆，沒有重新求足中段平衡；腰帶拉力方向與扶手反力也未量測'],
-    ['pendulum-squat', 'rank:notTop4', '腹直肌居第二（s 約 0.45）', '假設單圓弧與肩墊切線力使底點軀幹伸展需求轉為負值，腹直肌補償；真機複合連桿與靠墊反力未查證'],
-  ].map(([id, rule, current, cause]) => ({ id, rule, kind: '新增器械模型限制', current, cause,
-    fix: id === 'pendulum-squat'
-      ? '量測同機型擺臂阻力曲線、靠墊與足板反力後重建軀幹力矩；暫不按排名修改肌肉常數'
-      : '取得同機型腰帶反力、足板接觸位置與三維關節力矩後校核；暫不按排名修改肌肉常數' })),
   ...[
     ['incline-db-curl', 'rank:first', '胸大肌高於肘屈肌', '後傾椅背與兩手自由承重使肩部穩定分配偏高；現有肌肉模型未經上斜彎舉三維力矩校準'],
     ['cable-pull-through', 'rank:top3', '髖伸肌未進前三名', '握點隨肩移動後髖伸需求增加，但肩部承受約 172 N 繩索力且站姿軀幹重力較大；肌肉分配尚無同條件量測'],
@@ -192,6 +183,18 @@ const KNOWN_ISSUES = [
     cause: '70/30 垂直份額下為滿足額狀面力矩平衡，雙腳相對骨盆側移（前腳內移約 2.3–4.0 cm）並搭配偏航平衡側向剪力 Fx，使頂點前腿髖外展需求達 39–61 N·m；頂點矢狀面伸髖／伸膝需求較小，故臀中肌暫居首位（底點與全程峰值仍由股四頭肌與臀大肌主導）',
     fix: '屬雙腳左右位置由額狀面平衡決定的模型假設結果；須待階段 3 加入軀幹側屈或改以實測足部位置與地面反力核對，不為改排名調整肌肉參數',
   })),
+  {
+    id: 'belt-squat', rule: 'model:footBalance', kind: '規劃中／模型待重做',
+    current: '預設 1.75 m（軀幹前傾 15°、扶手 0 kg）有 25/41 點偏離足中段超過 1 cm（最差偏腳跟 12.8 cm，其中 10/41 點出腳跟最差 0.9 cm，峰值需扶手約 86.2 kg；軀幹 0° 時 1.5／1.75／2.0 m 最大所需扶手力分別達 86.5／104.9／145.1 kg，均超過體重 50／75／110 kg）',
+    cause: '現行「骨盆垂直負重＋純垂直扶手力」模型無法重現實際腰帶深蹲：直立軀幹時所需扶手力超過體重，改由平衡決定軀幹則前傾近水平；清單已改為規劃中（planned: true）',
+    fix: '研究實機槓桿轉軸位置、腰帶力線方向、站台與扶手位置後重做力學模型，再重新開放',
+  },
+  {
+    id: 'belt-squat', rule: 'rank:first', kind: '規劃中／模型待重做',
+    current: '預設 1.75 m（軀幹前傾 15°、扶手 0 kg）脛前肌峰值 0.996 高於股廣肌 0.847（扶手輔助 25 kg 時底點股廣肌 0.645 高於脛前肌 0.563，全程峰值 0.650 對 0.602）',
+    cause: '與 model:footBalance 同源：現行「骨盆垂直負重＋純垂直扶手力」模型在深位使壓力中心偏落腳跟後方、推高踝背屈力矩與脛前肌活化；清單已改為規劃中（planned: true）',
+    fix: '隨實機槓桿幾何與腰帶力線重做後重新檢核，暫不為排名調整肌肉常數或排名規則',
+  },
 ];
 const known = new Map(KNOWN_ISSUES.map((issue) => [`${issue.id}|${issue.rule}`, issue]));
 if (known.size !== KNOWN_ISSUES.length) throw new Error('KNOWN_ISSUES 有重複的動作與規則');
@@ -272,9 +275,14 @@ for (const c of CATALOG.filter((entry) => entry.lift)) {
   checked++;
 }
 const beltP = defaultParams('beltsquat');
-const beltOutside = Array.from({ length: N + 1 }, (_, i) => i / N).filter((e) =>
-  analyze('beltsquat', beltP, e).pose.warn.some((w) => w.includes('重心落在腳跟後方')));
-if (beltOutside.length) check('belt-squat', 'model:footBalance', `${beltOutside.length}/${N + 1} 點顯示腳跟後方失衡`);
+const beltRes = Array.from({ length: N + 1 }, (_, i) => analyze('beltsquat', beltP, i / N));
+const beltOutside = beltRes.filter(({ pose }) => pose.warn.some((w) => w.includes('重心落在腳跟後方')));
+const beltOffMid = beltRes.filter(({ pose }) => Math.abs(pose.cop[2] - footMidZ(pose)) > 0.01);
+if (beltOutside.length || beltOffMid.length) {
+  const worstCm = Math.max(...beltRes.map(({ pose }) => Math.abs(pose.cop[2] - footMidZ(pose)) * 100));
+  check('belt-squat', 'model:footBalance',
+    `${beltOffMid.length}/${N + 1} 點偏離足中段超過 1 cm（最大 ${worstCm.toFixed(1)} cm；${beltOutside.length}/${N + 1} 點出腳跟）`);
+}
 // 自體重量支撐力須承擔整體重量；輔助膝墊減少的是實際手部反力。
 for (const c of CATALOG.filter((item) => ['pushup', 'dips', 'pullup', 'assistpullup'].includes(item.lift))) {
   const P = { ...defaultParams(c.lift), ...c.set };
