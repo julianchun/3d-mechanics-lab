@@ -30,7 +30,7 @@ export const CATALOG = [
   { id: 'horizontal-leg-press', name: '坐姿水平腿推機', cat: 'squat', equip: 'machine', lift: 'horizontallegpress', set: {}, alias: ['horizontal leg press', 'seated leg press', '水平腿推'] },
   { id: 'single-leg-press', name: '單腿 45° 腿推機', cat: 'squat', equip: 'machine', lift: 'singlelegpress', set: {}, alias: ['single leg press', '單腳腿推'] },
   { id: 'hack-squat', name: '哈克深蹲機', cat: 'squat', equip: 'machine', lift: 'hacksquat', set: {}, alias: ['hack squat'] },
-  { id: 'belt-squat', name: '腰帶深蹲機', cat: 'squat', equip: 'machine', lift: 'beltsquat', set: {}, alias: ['belt squat', '腰帶蹲'] },
+  { id: 'belt-squat', planned: true, name: '腰帶深蹲機', cat: 'squat', equip: 'machine', lift: 'beltsquat', set: {}, alias: ['belt squat', '腰帶蹲'] },
   { id: 'pendulum-squat', name: '鐘擺深蹲機', cat: 'squat', equip: 'machine', lift: 'pendulumsquat', set: {}, alias: ['pendulum squat', '鐘擺蹲'] },
   { id: 'split-squat', name: '槓鈴分腿蹲', cat: 'squat', equip: 'barbell', lift: 'splitsquat', set: {}, alias: ['split squat', 'barbell split squat', '分腿蹲', '箭步蹲'] },
   { id: 'db-bulgarian-split-squat', name: '啞鈴保加利亞分腿蹲', cat: 'squat', equip: 'dumbbell', lift: 'bulgariansplitsquat', set: {}, alias: ['bulgarian split squat', 'rfess', 'rear foot elevated split squat', '保加利亞蹲', '後腳抬高分腿蹲'] },

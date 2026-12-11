@@ -45,6 +45,9 @@ const REFS = {
   hs_glutedrive: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Glute Drive', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive', tag: '原廠規格' },
   hs_beltsquat: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Belt Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-belt-squat', tag: '原廠規格' },
   hs_pendulum: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Pendulum-X Squat', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/pendulum-x-squat', tag: '原廠規格' },
+  wo2026072887: { authors: 'Life Fitness, LLC', year: 2026, title: 'Pendulum squat exercise machines（WO2026072887A3）', venue: 'WIPO 專利申請', url: 'https://patents.google.com/patent/WO2026072887A3/en', tag: '專利公開' },
+  joseph2020: { authors: 'Joseph L, Reilly J, Sweezey K, Waugh R, Carlson LA, Lawrence MA', year: 2020, title: 'Activity of Trunk and Lower Extremity Musculature: Comparison Between Parallel Back Squats and Belt Squats', venue: 'J Hum Kinet, 72:223–228', url: 'https://pubmed.ncbi.nlm.nih.gov/32269663/', tag: 'PubMed 32269663' },
+  layer2018: { authors: 'Layer JS, Grenz C, Hinshaw TJ, Smith DT, Barrett SF, Dai B', year: 2018, title: 'Kinetic Analysis of Isometric Back Squats and Isometric Belt Squats', venue: 'J Strength Cond Res, 32(12):3301–3309', url: 'https://pubmed.ncbi.nlm.nih.gov/30273281/', tag: 'PubMed 30273281' },
   lf_seatedpress: { authors: 'Life Fitness', year: null, title: 'Insignia Series Seated Leg Press', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-seated-leg-press', tag: '原廠規格' },
   lf_row: { authors: 'Hammer Strength', year: null, title: 'Plate Loaded Iso-Lateral Row', venue: '原廠產品頁', url: 'https://www.lifefitness.com/en-gb/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row', tag: '原廠規格' },
   rogue_indytbar: { authors: 'Rogue Fitness', year: null, title: 'Rogue Indy T-Bar Row', venue: '原廠產品頁', url: 'https://www.roguefitness.com/rogue-indy-t-bar-row-kit', tag: '原廠規格' },
@@ -433,17 +436,17 @@ export const SOURCES = {
   },
   'belt-squat': {
     assumptions: [
-      '腰帶阻力作用在骨盆下方 12 cm，雙腳站立的反力由完整重力與腰帶負重求得；手只輕扶支架，不計入拉力。',
-      'Hammer Strength 原廠提供四掛點起始阻力 28–34 kg；預設總等效阻力 60 kg、掛點槓桿比 1:1 及腰帶力線未查證。',
-    ], refs: ['hs_beltsquat', 'escamilla2001_var'],
-    trendNote: '深蹲文獻只能作方向參考，非本腰帶機力矩驗證。',
+      '規劃中（即將推出）：現行「骨盆垂直負重＋純垂直扶手力」草稿模型無法重現實際動作，暫停開放且不宣稱平衡或肌群結果。',
+      'Hammer Strength 原廠提供四掛點起始阻力 28–34 kg；實機槓桿轉軸位置、腰帶力線方向、掛點槓桿比、站台與扶手位置及水平扶手力均未查證，待補齊資料後重做模型。',
+    ], refs: ['hs_beltsquat', 'joseph2020', 'layer2018', 'escamilla2001_var'],
+    trendNote: '規劃中：Joseph 2020 與 Layer 2018 顯示腰帶深蹲較背蹲降低下背力矩與腰背、核心、臀大肌（峰值 −32%）、臀中肌（峰值 −55%）肌電，但未提供實機槓桿幾何、腰帶力線角或扶手座標。',
   },
   'pendulum-squat': {
     assumptions: [
-      '骨盆沿半徑 1.50 m 的圓弧移動；背與肩靠墊及足板的兩接點平衡沿用哈克機求解。',
-      'Hammer Strength 原廠確認可調足板、背墊與 246×114×206 cm 外廓，並描述上重下輕的阻力；模型採常量 70 kg 切線力，未重現該阻力曲線，轉軸座標、擺臂半徑及掛片槓桿比未查證。',
-    ], refs: ['hs_pendulum', 'escamilla2001_var'],
-    trendNote: 'Pendulum-X 的複合連桿可能不等同單一圓弧；目前沒有同機力矩驗證。',
+      '骨盆沿後側轉軸（半徑 1.40 m）單圓弧移動，背墊與肩墊隨擺臂轉動；聯立滿足「人體靜力平衡」與「背墊法向＋肩墊切線對轉軸力矩 = 阻力曲線力矩」，並以 solveContacts 校驗單向只受壓背墊與斜足板（5°、μ = 0.5）平衡。',
+      '阻力曲線隨擺角上重下輕（以該次 e = 0 擺角歸一化，任何身材與站距頂端皆等於設定等效阻力、底端遞減，形狀依原廠定性描述、逐點值未查證）；Life Fitness 專利 WO2026072887A3 僅定性描述連桿與可動背墊，轉軸座標、半徑、足板角及掛片槓桿比未查證。',
+    ], refs: ['hs_pendulum', 'wo2026072887', 'escamilla2001_var'],
+    trendNote: 'Pendulum-X 的複合連桿與單圓弧模型幾何不同；目前沒有同機力矩驗證。',
   },
   'horizontal-leg-press': {
     assumptions: [

@@ -5,7 +5,7 @@ import { DAS3_SHOULDER } from './das3-shoulder.js';
 import { forearmArm, FOREARM_MUSCLE_SOURCE } from './forearm.js';
 import { solveContacts } from './contacts.js';
 
-export const MODEL_VERSION = '0.17.0';
+export const MODEL_VERSION = '0.17.1';
 export { solveContacts };
 // DAS3 實驗組若增加超載或既有問題，預設維持原組；建置時可設 VITE_SHOULDER_PARAMETER_SET=das3。
 export const SHOULDER_PARAMETER_SET = (typeof process !== 'undefined' && process.env.SHOULDER_PARAMETER_SET === 'das3') ||
@@ -244,8 +244,13 @@ export const MACHINES = {
   backext: { hipY: 0.92, thighPadZ: -0.16, ankleZ: -0.50, loadKg: 10, padMu: 0.5 }, // 假設：45° 羅馬椅及胸前槓片
   hacksquat: { railDeg: 45, railHalfSpan: 0.49, railHeight: 1.85, plateDeg: 12, loadKg: 80 }, // 假設：滑台與掛片總有效質量
   hipthrustmachine: { loadKg: 90 }, // 假設：腰帶等效向下負重；背墊尺寸沿用臀推姿勢
-  beltsquat: { loadKg: 60, leverRatio: 1 }, // 假設：選定掛點的等效阻力比 1:1
-  pendulumsquat: { loadKg: 70, pivotY: 2.15, pivotZ: 0.30, radius: 1.50, leverRatio: 1 }, // 假設：轉軸與擺臂未有原廠座標
+  beltsquat: { loadKg: 60, leverRatio: 1, railX: 0.37, railY: 0.95 }, // 假設：選定掛點的等效阻力比 1:1、腰帶力線垂直向下（未查證）；扶手座標未查證
+  pendulumsquat: {
+    loadKg: 70, pivotY: 0.60, pivotZ: -1.32, radius: 1.40, plateDeg: 5, leverRatio: 1,
+    // 形狀依原廠定性描述（頂端較重、底端較輕）、逐點值未查證；
+    // 隨擺角 alpha（rad）遞減，並以該次 e=0 的擺角歸一化為 1.0，使任何身材與站距頂端皆等於設定等效阻力。
+    curveSpanDeg: 20, curveMinScale: 0.68,
+  }, // 假設：後側單圓弧轉軸與擺臂尺寸未查證（WO2026072887A3 專利未公開尺寸）
   horizontallegpress: { loadKg: 90, hipY: 0.55, seatDeg: 25 }, // 假設：水平導向與等效實感阻力
   chestsupportedrowmachine: { loadKg: 45, leverRatio: 1 }, // 假設：雙手合計等效阻力
   tbarrow: { loadKg: 45, leverRatio: 1.05, pivotZ: -1.45, armLen: 1.61 }, // 假設：槓片／握點相對地雷管轉軸的槓桿比
@@ -1047,24 +1052,26 @@ Object.assign(LIFTS, {
   beltsquat: {
     name: '腰帶深蹲機', topLabel: '站起', bottomLabel: '最低點',
     ground: true, dofs: ['hipExt', 'hipAbd', 'kneeExt', 'ankPF', 'trunkExt'],
-    pose: beltSquatPose, loads: beltSquatLoads, moving: ['hipExt', 'kneeExt'],
+    pose: beltSquatPose, loads: beltSquatLoads, reactions: beltSquatReactions, moving: ['hipExt', 'kneeExt'],
     params: [
       ...LIFTS.squat.params.filter((p) => ['stance', 'depth', 'kneePath', 'heelHeight', 'ankleDfCap', 'kneesOut', 'brace', 'prefGH'].includes(p.key)),
+      { key: 'torso', label: '軀幹前傾', left: '0°（直立）', right: '45°（前傾）', min: 0, max: 45, step: 1, def: 15, joint: 'lumbar', mech: 'A', unit: '°' },
+      { key: 'handAssist', label: '扶手輔助（雙手合計）', left: '0 kg（只扶）', right: '25 kg', min: 0, max: 25, step: 1, def: 0, joint: 'equip', mech: 'B', unit: ' kg' },
       { key: 'load', label: '腰帶等效阻力', left: '28 kg', right: '140 kg', min: 28, max: 140, step: 2, def: MACHINES.beltsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
     ],
-    standardNote: '腰帶連在骨盆下方，站在踏板上讓腳掌穩定；下蹲時膝蓋朝可控制的方向，站起不借扶手拉身體。',
+    standardNote: '腰帶連在骨盆下方，維持相對直立的軀幹（預設最低點前傾 15°，依教學原則設定），小腿在踝活動度內前移以維持前後平衡，深位必要時可輕扶側扶手分擔前後平衡。',
   },
   pendulumsquat: {
     name: '鐘擺深蹲機', topLabel: '站起', bottomLabel: '最低點',
-    viewCenter: [0, 1.08, 0.05], viewScale: 1.35,
+    viewCenter: [0, 1.00, 0.0], viewScale: 1.45,
     ground: true, dofs: ['hipExt', 'hipAbd', 'kneeExt', 'ankPF', 'trunkExt'],
-    pose: pendulumSquatPose, loads: pendulumSquatLoads, reactions: hackSquatReactions,
+    pose: pendulumSquatPose, loads: pendulumSquatLoads, reactions: pendulumSquatReactions,
     moving: ['hipExt', 'kneeExt'],
     params: [
       ...LIFTS.hacksquat.params.filter((p) => ['stance', 'depth', 'push', 'prefGH'].includes(p.key)),
-      { key: 'load', label: '等效擺臂阻力', left: '30 kg', right: '140 kg', min: 30, max: 140, step: 5, def: MACHINES.pendulumsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
+      { key: 'load', label: '等效阻力（頂端）', left: '30 kg', right: '140 kg', min: 30, max: 140, step: 5, def: MACHINES.pendulumsquat.loadKg, joint: 'equip', mech: 'A', unit: ' kg' },
     ],
-    standardNote: '背與肩貼穩靠墊、腳掌踩住踏板；沿擺臂弧線下蹲至能穩定控制的深度，再平穩站起。',
+    standardNote: '背與肩貼穩可動靠墊、腳掌踩住足板；沿後側擺臂弧線下蹲（上重下輕），控制回程。',
   },
   horizontallegpress: {
     name: '坐姿水平腿推機', topLabel: '腿伸直', bottomLabel: '最低點',
@@ -2484,17 +2491,101 @@ function hipThrustMachinePose(P, e) {
   return pose;
 }
 
+// 腰帶深蹲獨立姿勢：負重掛於骨盆下方，軀幹前傾角由技術參數 P.torso 與深度 e 決定（phi = rad(P.torso) * e）；
+// e=0 與 e>0 走同一條連續求解路徑：小腿前傾角在踝活動度上限內（預設 45°，受 ankleDfCap 與 heelHeight 約束）
+// 由「人＋腰帶負重」足中段平衡求出；仍達不到足中段時由 beltSquatReactions 計算實際壓力中心與所需扶手垂直力。
+// 腰帶力線查無原廠／文獻角量測，維持垂直向下（未查證）。
 function beltSquatPose(P, e) {
-  const pose = squatPose({ ...P, barPos: 'high', dom: 0.25 }, e);
-  const S = pose.R.shoulder;
-  restHands(pose, S, [0.34, pose.R.hip[1] + 0.20, pose.R.hip[2] + 0.05]);
-  pose.barW = P.load * MACHINES.beltsquat.leverRatio / BODY.mass;
-  pose.barPt = add(pose.R.hip, [0, -0.12, 0.02]);
+  const M = MACHINES.beltsquat;
+  const w = lerp(0.13, 0.34, P.stance), tau = rad(lerp(8, 38, P.stance));
+  const toe = [Math.sin(tau), 0, Math.cos(tau)];
+  const flatA = [w, BODY.ankleH, -0.07], foot = squatHeelFoot(P, flatA, toe);
+  const A = foot?.ankle || flatA;
+  const heelTilt = foot?.a || 0;
+  const gam = rad(lerp(70, 118, P.depth)) * e;
+  const phi = rad(P.torso) * e;
+  const barW = P.load * M.leverRatio / BODY.mass;
+  const legAt = (angle) => {
+    let Ls = BODY.Ls, Lt = BODY.Lt, K, Hy, Hz;
+    for (let i = 0; i < 4; i++) {
+      const Ky = A[1] + Ls * Math.cos(angle), Kz = A[2] + Ls * Math.sin(angle);
+      Hy = Ky + Lt * Math.cos(gam); Hz = Kz - Lt * Math.sin(gam);
+      const Kx = w + (P.kneePath === 'toes' ? (Kz - A[2]) * Math.tan(tau) : 0);
+      K = [Kx, Ky, Kz];
+      Ls = Math.sqrt(Math.max(0.01, BODY.Ls ** 2 - (Kx - w) ** 2));
+      Lt = Math.sqrt(Math.max(0.01, BODY.Lt ** 2 - (Kx - BODY.hipHalf) ** 2));
+    }
+    return { K, Hy, Hz };
+  };
+  const girdle = { ret: rad(8), elev: 0 };
+  const dl = shoulderLocal(girdle);
+  const handPos = (hip) => [M.railX - 0.02, clamp(hip[1] + 0.22, 0.72, 1.02), clamp(hip[2], -0.22, -0.08)];
+  // 足中段目標 z（與 legChain／applySquatHeel 的腳跟、腳尖幾何一致）
+  const footRef = { R: { ankle: A }, toeDir: toe, footUp: [0, 1, 0] };
+  footRef.R.toe = add(A, [toe[0] * 0.19, -BODY.ankleH, toe[2] * 0.19]);
+  footRef.R.heel = add(A, [-toe[0] * 0.06, -BODY.ankleH, -toe[2] * 0.06]);
+  applySquatHeel(footRef, foot);
+  const targetZ = footMidZ(footRef);
+  const evalState = (thS) => {
+    const { K, Hy, Hz } = legAt(thS);
+    const hip = [BODY.hipHalf, Hy, Hz];
+    const tf = trunkFrame([0, Hy, Hz], [0, Math.cos(phi), Math.sin(phi)]);
+    const S = toWorld(tf, dl);
+    const H = handPos(hip);
+    const arm = { R: {} };
+    restHands(arm, S, H);
+    const barPt = add(hip, [0, -0.12, 0.02]);
+    const pz = {
+      R: { hip, knee: K, ankle: A, heel: footRef.R.heel, toe: footRef.R.toe,
+        shoulder: arm.R.shoulder, elbow: arm.R.elbow, hand: arm.R.hand },
+      Pc: tf.Pc, u: tf.u, toeDir: toe,
+    };
+    return { K, hip, tf, S, H, arm, barPt, comZ: systemComZ(pz, barPt, barW) };
+  };
+  const thMin = rad(4) + heelTilt * heelShankShare * e;
+  const cap = ankleDfCapRad(P);
+  const thMax = Math.max(thMin, cap !== null ? Math.min(rad(45) + heelTilt, cap + heelTilt) : rad(45) + heelTilt);
+  let thS;
+  if (evalState(thMin).comZ >= targetZ) {
+    thS = thMin;
+  } else if (evalState(thMax).comZ >= targetZ) {
+    thS = bisect((a) => evalState(a).comZ - targetZ, thMin, thMax, 36);
+  } else {
+    thS = thMax;
+  }
+  const st = evalState(thS);
+  const pose = { R: {}, warn: [], ok: true };
+  Object.assign(pose, st.tf);
+  pose.phi = phi;
+  pose.R.hip = st.hip; pose.R.knee = st.K; pose.R.ankle = A;
+  legChain(pose, A, toe, pose.R.hip);
+  applySquatHeel(pose, foot);
+  pose.R.knee = st.K;
+  recordSquatKneePath(pose);
+  pose.girdle = girdle;
+  Object.assign(pose.R, st.arm.R);
+  pose.armPole = st.arm.armPole;
+  pose.heelTiltRad = heelTilt;
+  if (cap !== null) {
+    const ankDf = Math.atan2(pose.R.knee[2] - pose.R.ankle[2], pose.R.knee[1] - pose.R.ankle[1]) - heelTilt;
+    if (ankDf >= cap - rad(0.05)) {
+      pose.ankleCapBinding = true;
+      pose.ankleCapDeg = Math.round(deg(cap));
+    }
+  }
+  pose.barW = barW;
+  pose.barPt = st.barPt;
+  pose.bar = [0, st.barPt[1], st.barPt[2]];
   pose.barStyle = 'none'; pose.barOnBack = false;
   pose.boxes = [
     box([0, 0.035, 0.02], [0.88, 0.07, 0.9], 0, 'frame'),
     box([0, pose.barPt[1] + 0.02, pose.barPt[2]], [0.40, 0.06, 0.18], 0, 'frame'),
-    ...[-1, 1].map((sx) => box([sx * 0.37, 0.55, -0.22], [0.045, 1.1, 0.045], 0, 'glass')),
+    ...[-1, 1].flatMap((sx) => [
+      box([sx * M.railX, 0.52, -0.22], [0.045, 1.04, 0.045], 0, 'glass'),
+      box([sx * M.railX, 0.52, 0.28], [0.045, 1.04, 0.045], 0, 'glass'),
+      box([sx * M.railX, 1.02, 0.03], [0.045, 0.045, 0.54], 0, 'frame'),
+      box([sx * M.railX, 0.72, 0.03], [0.04, 0.04, 0.54], 0, 'frame'),
+    ]),
   ];
   return pose;
 }
@@ -2503,47 +2594,210 @@ function beltSquatLoads(pose, P, W, out) {
   out.push({ p: pose.barPt, F: [0, -pose.barW * W / 2, 0], region: 'pelvis', ext: true });
 }
 
+// 腰帶深蹲接觸反力：手力固定為設定值（雙手合計上限為總重 50%），當已知外力併入 wrench，
+// 只用雙腳透過 solveContacts 求壓力中心；超出腳掌直接顯示警告，不改動手力湊平衡。
+// 若實際壓力中心仍偏離足中段，計算達到足中段平衡所需的扶手垂直力（雙手合計）並以單句提示呈現。
+function beltSquatReactions(pose, P, W, out) {
+  const R = pose.R, fy = pose.floorY || 0;
+  let SFy = 0, Sz = 0;
+  for (const f of out) { SFy += f.F[1]; Sz += f.p[2] * f.F[1]; }
+  const totalDown = -2 * SFy;
+  const zCom = Sz / SFy;
+  const H = R.hand;
+  const assistKg = Math.max(0, P.handAssist || 0);
+  const requestedHand = assistKg * G;
+  const maxHand = 0.5 * totalDown;
+  const totalHand = Math.min(requestedHand, maxHand);
+  if (requestedHand > maxHand + 1e-9) {
+    pose.warn.push(`扶手輔助（雙手合計 ${assistKg.toFixed(0)} kg）超過總重 50% 上限，已截斷為 ${(maxHand / G).toFixed(1)} kg`);
+  }
+  const handFy = totalHand / 2;
+  const totalFoot = totalDown - totalHand;
+  const copZ = (totalDown * zCom - totalHand * H[2]) / totalFoot;
+  const wrench = { F: [0, -totalFoot, 0], M: [totalDown * zCom - totalHand * H[2], 0, 0] };
+  const res = solveContacts([
+    { p: [R.ankle[0], fy, copZ], components: ['y'] },
+    { p: [-R.ankle[0], fy, copZ], components: ['y'] },
+  ], wrench, { horizontal: 'free' });
+  const footFy = res.forces[0].F[1];
+  pose.contacts = { ok: res.ok, residual: res.residual, warnings: res.warnings };
+  const cop = [R.ankle[0], fy, copZ];
+  pose.cop = cop;
+  const targetZ = footMidZ(pose);
+  const midErrCm = (copZ - targetZ) * 100;
+  const handArm = H[2] - targetZ;
+  let reqHandKg = 0;
+  if (zCom < targetZ - 1e-9) {
+    if (handArm < -1e-6) {
+      const reqHandN = totalDown * (zCom - targetZ) / handArm;
+      reqHandKg = reqHandN < totalDown ? reqHandN / G : null;
+    } else {
+      reqHandKg = null;
+    }
+  }
+  pose.requiredHandKg = reqHandKg;
+  const balParts = [];
+  if (pose.ankleCapBinding) balParts.push(`踝背屈已達設定上限 ${pose.ankleCapDeg}°`);
+  const behindHeel = cop[2] < R.heel[2] - 1e-9;
+  const aheadToe = cop[2] > R.toe[2] + 1e-9;
+  if (behindHeel) {
+    balParts.push(`重心落在腳跟後方（超出腳跟 ${((R.heel[2] - cop[2]) * 100).toFixed(1)} cm），會往後倒`);
+  } else if (aheadToe) {
+    balParts.push(`重心落在腳尖前方（超出腳尖 ${((cop[2] - R.toe[2]) * 100).toFixed(1)} cm），會往前倒`);
+  } else if (Math.abs(midErrCm) > 1) {
+    balParts.push(`足底壓力中心偏${midErrCm < 0 ? '腳跟' : '腳尖'} ${Math.abs(midErrCm).toFixed(1)} cm`);
+  }
+  if (behindHeel || aheadToe || Math.abs(midErrCm) > 1) {
+    if (reqHandKg !== null && reqHandKg > 0) {
+      if (midErrCm < -1) {
+        const capNote = reqHandKg * G > maxHand + 1e-9 ? '（超過總重 50% 扶手上限）' : '';
+        balParts.push(`此深度需扶手約 ${reqHandKg.toFixed(1)} kg 才能保持腳掌中段平衡${capNote}`);
+      } else if (midErrCm > 1 && totalHand > 0) {
+        balParts.push(`扶手只需約 ${reqHandKg.toFixed(1)} kg 即可保持腳掌中段平衡`);
+      }
+    } else if (reqHandKg === 0 && midErrCm > 1 && totalHand > 0) {
+      balParts.push('此深度不需扶手即可保持腳掌中段平衡');
+    } else if (reqHandKg === null && midErrCm < -1) {
+      balParts.push('單靠目前握點的垂直扶手力無法回到腳掌中段');
+    }
+  }
+  if (balParts.length) pose.warn.push(balParts.join('；'));
+  const grf = [coronalFootForce(R.hip, cop, footFy), footFy, 0];
+  if (P.kneesOut > 0) grf[0] -= P.kneesOut * 0.1 * W;
+  out.push({ p: cop, F: grf, region: 'foot' });
+  const handF = [0, handFy, 0];
+  if (handFy > 0) out.push({ p: H, F: handF, region: 'fore' });
+  pose.support = { foot: grf, hand: handF };
+}
+
+// 鐘擺深蹲機阻力曲線：形狀依原廠定性描述（頂端較重、底端較輕）、逐點值未查證；
+// 隨後側擺臂仰角 alpha（rad）單調遞減，以該次 e=0 的擺角 alphaTop 歸一化為 1.0。
+function pendulumResistanceScale(alpha, alphaTop) {
+  const M = MACHINES.pendulumsquat;
+  const span = rad(M.curveSpanDeg);
+  const frac = (alphaTop - alpha) / span;
+  return clamp(1 - (1 - M.curveMinScale) * frac, M.curveMinScale, 1);
+}
+
+// 鐘擺深蹲姿勢：後側單圓弧擺臂（Pendulum-X 專利 WO2026072887A3 僅定性描述複合連桿與可動背墊，
+// 尺寸未公開故採後側單圓弧＋隨擺臂轉動之背／肩墊近似）。
 function pendulumSquatPose(P, e) {
   const M = MACHINES.pendulumsquat;
   const pivot = [0, M.pivotY, M.pivotZ];
-  const ankle = [lerp(0.13, 0.30, P.stance), BODY.ankleH + 0.10, 0.35];
+  const plateRad = rad(M.plateDeg);
+  const toeDir = [0, Math.sin(plateRad), Math.cos(plateRad)];
+  const footUp = [0, Math.cos(plateRad), -Math.sin(plateRad)];
+  const w = lerp(0.13, 0.30, P.stance);
+  const sole = [w, 0.10, 0.28];
+  const ankle = add(sole, mul(footUp, BODY.ankleH));
   const kf = rad(lerp(8, lerp(78, 120, P.depth), e));
-  const reach = Math.sqrt(BODY.Lt ** 2 + BODY.Ls ** 2 + 2 * BODY.Lt * BODY.Ls * Math.cos(kf));
-  const hipAt = (theta) => [BODY.hipHalf, pivot[1] - M.radius * Math.cos(theta), pivot[2] - M.radius * Math.sin(theta)];
-  const theta = bisect((v) => len(sub(hipAt(v), ankle)) - reach, 0.03, 0.85);
-  const hip = hipAt(theta), u = norm([0, 0.72, -0.69]);
+  const hipAt = (a) => [BODY.hipHalf, pivot[1] + M.radius * Math.sin(a), pivot[2] + M.radius * Math.cos(a)];
+  const aMin = Math.atan2(ankle[1] - pivot[1], ankle[2] - pivot[2]);
+  const solveAlpha = (kfAngle) => {
+    const reach = Math.sqrt(BODY.Lt ** 2 + BODY.Ls ** 2 + 2 * BODY.Lt * BODY.Ls * Math.cos(kfAngle));
+    return bisect((a) => len(sub(hipAt(a), ankle)) - reach, aMin, rad(60));
+  };
+  const alphaTop = solveAlpha(rad(8));
+  const alpha = e === 0 ? alphaTop : solveAlpha(kf);
+  const hip = hipAt(alpha);
+  // 擺臂徑向 rHat 指向前上方，向上弧切線 tUp 與背墊長軸對齊（背墊隨擺臂轉動）。
+  const rHat = [0, Math.sin(alpha), Math.cos(alpha)];
+  const tUp = [0, Math.cos(alpha), -Math.sin(alpha)];
   const pose = { R: {}, warn: [], ok: true };
-  Object.assign(pose, trunkFrame([0, hip[1], hip[2]], u)); pose.phi = Math.atan2(u[2], u[1]);
-  const leg = legChain(pose, ankle, [0, 0, 1], hip);
+  Object.assign(pose, trunkFrame([0, hip[1], hip[2]], tUp));
+  pose.phi = -alpha;
+  pose.pendulumAlpha = alpha;
+  pose.pendulumAlphaTop = alphaTop;
+  pose.pendulumPivot = pivot;
+  pose.pendulumTangent = tUp;
+  pose.resistanceScale = pendulumResistanceScale(alpha, alphaTop);
+  const leg = legChain(pose, ankle, toeDir, hip);
   if (!leg) { pose.ok = false; pose.conflict = '腳位使膝關節無法到達鐘擺軌跡'; }
-  pose.R.knee = ik2(hip, ankle, BODY.Lt, BODY.Ls, [0, 1, 0.6]).mid;
-  pose.R.heel = add(ankle, [0, -BODY.ankleH, -0.06]);
-  pose.R.toe = add(ankle, [0, -BODY.ankleH, 0.19]);
-  pose.toeDir = [0, 0, 1]; pose.footUp = [0, 1, 0];
+  pose.R.knee = ik2(hip, ankle, BODY.Lt, BODY.Ls, [0, 0.3, 1]).mid;
+  pose.R.heel = sub(sole, mul(toeDir, 0.06));
+  pose.R.toe = add(sole, mul(toeDir, 0.19));
+  pose.toeDir = toeDir; pose.footUp = footUp;
   pose.girdle = { ret: rad(8), elev: 0 };
   const S = toWorld(pose, shoulderLocal(pose.girdle));
-  restHands(pose, S, add(S, [0.16, -0.12, -0.13]));
-  pose.bar = [0, S[1], S[2]]; pose.barStyle = 'none'; pose.barW = P.load * M.leverRatio / BODY.mass;
-  pose.contact = { p: add(S, [0, 0, -0.09]), n: pose.f, bilateral: true, rail: true };
+  restHands(pose, S, add(S, [0.16, -0.10, 0.14]));
+  const effKg = P.load * M.leverRatio * pose.resistanceScale;
+  pose.effectiveLoadKg = effKg;
+  pose.bar = [0, S[1], S[2]]; pose.barStyle = 'none'; pose.barW = effKg / BODY.mass;
+  // 背墊反力中心位於上背（軀幹 80% 處背後），法向沿墊面法向 pose.f（只受壓、不吸拉）。
+  const backContact = sub(add([BODY.shHalf, pose.Pc[1], pose.Pc[2]], mul(pose.u, 0.80 * BODY.Ltr)), mul(pose.f, 0.09));
+  pose.contact = { p: backContact, n: pose.f, bilateral: false, rail: true };
   pose.armJoints = ['hip', 'knee', 'ankle'];
+  const backCenter = sub(add(pose.Pc, mul(pose.u, 0.30)), mul(pose.f, 0.12));
+  const armMid = lerpV([0, pivot[1], pivot[2]], [0, hip[1], hip[2]], 0.5);
   pose.boxes = [
-    boxAlong(add(pose.Pc, mul(u, 0.28)), u, [0.50, 0.68, 0.10]),
-    boxAlong(add(S, [0, 0, -0.13]), u, [0.48, 0.12, 0.16]),
-    box([0, 0.05, 0.35], [0.82, 0.10, 0.66], 0, 'frame'),
+    boxAlong(backCenter, pose.u, [0.50, 0.68, 0.09]),
+    boxAlong(sub(S, mul(pose.f, 0.06)), pose.u, [0.48, 0.12, 0.18]),
+    boxAlong([0, 0.075, 0.34], footUp, [0.84, 0.05, 0.72], 'frame'),
     ...[-1, 1].flatMap((sx) => [
-      box([sx * 0.47, pivot[1] / 2, pivot[2]], [0.06, pivot[1], 0.06], 0, 'glass'),
-      boxAlong(lerpV([sx * 0.38, pivot[1], pivot[2]], [sx * 0.38, hip[1], hip[2]], 0.5),
-        norm(sub(hip, pivot)), [0.045, M.radius, 0.045], 'frame'),
+      box([sx * 0.44, pivot[1] / 2, pivot[2]], [0.06, pivot[1], 0.06], 0, 'glass'),
+      box([sx * 0.44, 0.03, (pivot[2] + 0.34) / 2], [0.06, 0.06, 0.34 - pivot[2] + 0.4], 0, 'frame'),
+      boxAlong([sx * 0.38, armMid[1], armMid[2]], rHat, [0.045, M.radius, 0.045], 'frame'),
     ]),
   ];
   return pose;
 }
 
-function pendulumSquatLoads(pose, P, W, out) {
+// 肩墊切線阻力與背墊法向反力透過擺臂轉軸力矩約束耦合，於 pendulumSquatReactions 聯立求解。
+function pendulumSquatLoads() {}
+
+// 鐘擺深蹲接觸求解：聯立滿足「人體靜力平衡」與「墊子合力對轉軸力矩 = 阻力曲線力矩」，
+// 再以 solveContacts 校驗單向只受壓背墊與斜足板（μ=0.5）完整六維平衡。
+function pendulumSquatReactions(pose, P, W, out) {
   const M = MACHINES.pendulumsquat;
-  const tangent = norm([0, Math.sin(Math.atan2(M.pivotZ - pose.R.hip[2], M.pivotY - pose.R.hip[1])),
-    -Math.cos(Math.atan2(M.pivotZ - pose.R.hip[2], M.pivotY - pose.R.hip[1]))]);
-  out.push({ p: pose.R.shoulder, F: mul(tangent, -P.load * M.leverRatio * G / 2), region: 'trunk', ext: true });
+  const R = pose.R, cop = lerpV(R.heel, R.toe, P.push);
+  const O = pose.pendulumPivot || [0, M.pivotY, M.pivotZ];
+  const C = pose.contact.p, nPad = pose.contact.n;
+  const S = R.shoulder, negT = mul(pose.pendulumTangent, -1);
+  const crossX = (r, f) => r[1] * f[2] - r[2] * f[1];
+  const effKg = P.load * M.leverRatio * pose.resistanceScale;
+  const Mcurve = effKg * G * M.radius;
+  let MgrCop = 0;
+  for (const f of out) MgrCop += 2 * crossX(sub(f.p, cop), f.F);
+  const c11 = crossX(sub(C, cop), nPad);
+  const c12 = crossX(sub(S, cop), negT);
+  const armN = crossX(sub(C, O), nPad);
+  const armT = crossX(sub(S, O), negT);
+  const det = c11 * armT - c12 * armN;
+  let Ntot = Math.abs(det) > 1e-12 ? (-MgrCop * armT - c12 * Mcurve) / det : 0;
+  let Ttot = Math.abs(det) > 1e-12 ? (c11 * Mcurve + MgrCop * armN) / det : Mcurve / armT;
+  if (Ntot < 0) {
+    Ntot = 0;
+    Ttot = Mcurve / armT;
+  }
+  const shoulderF = mul(negT, Ttot / 2);
+  out.push({ p: S, F: shoulderF, region: 'trunk', ext: true });
+  let SFy = 0, SFz = 0, SMx = 0;
+  for (const f of out) {
+    SFy += f.F[1]; SFz += f.F[2];
+    SMx += f.p[1] * f.F[2] - f.p[2] * f.F[1];
+  }
+  const wrench = { F: [0, 2 * SFy, 2 * SFz], M: [2 * SMx, 0, 0] };
+  const contactRes = solveContacts([
+    { p: [cop[0], cop[1], cop[2]], dirs: [pose.footUp, pose.toeDir], normal: pose.footUp, mu: BACK_MU },
+    { p: [-cop[0], cop[1], cop[2]], dirs: [pose.footUp, pose.toeDir], normal: pose.footUp, mu: BACK_MU },
+    { p: [C[0], C[1], C[2]], dirs: [nPad], normal: nPad, bilateral: false },
+    { p: [-C[0], C[1], C[2]], dirs: [nPad], normal: nPad, bilateral: false },
+  ], wrench, { horizontal: 'free' });
+  const padF = contactRes.forces[2].F;
+  const footSag = contactRes.forces[0].F;
+  if (contactRes.warnings.some((w) => w.includes('接觸點 2 離地') || w.includes('接觸點 3 離地')) || Ntot === 0)
+    pose.warn.push('上背沒有壓在背墊上');
+  if (contactRes.warnings.some((w) => w.includes('超出摩擦錐')))
+    pose.warn.push('足板需要較大摩擦力，腳掌容易滑動');
+  const footSpan = len(sub(R.toe, R.heel));
+  const copAlong = dot(sub(cop, R.heel), pose.toeDir);
+  if (copAlong < -1e-9) pose.warn.push('重心落在腳跟後方，會往後倒');
+  else if (copAlong > footSpan + 1e-9) pose.warn.push('重心落在腳尖前方，會往前倒');
+  const foot = [coronalFootForce(R.hip, cop, footSag[1]), footSag[1], footSag[2]];
+  out.push({ p: C, F: padF, region: 'trunk' }, { p: cop, F: foot, region: 'foot' });
+  pose.cop = cop;
+  pose.support = { N: padF, G: foot, T: shoulderF };
+  pose.contacts = { ok: contactRes.ok, residual: contactRes.residual, warnings: contactRes.warnings };
 }
 
 function horizontalLegPressPose(P, e) {
